@@ -1,0 +1,15 @@
+{
+	"folders": [
+		{
+			"path": "."
+		}
+  ],
+  "settings": {
+    "workbench.colorCustomizations": {
+      "titleBar.activeBackground": "#1e3a8a",
+      "titleBar.inactiveBackground": "#172554",
+      "titleBar.activeForeground": "#dbeafe",
+      "titleBar.inactiveForeground": "#93c5fd"
+    }
+  }
+}
