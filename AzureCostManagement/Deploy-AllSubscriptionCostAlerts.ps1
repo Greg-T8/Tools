@@ -200,7 +200,7 @@ $Helpers = {
             -Path $PSScriptRoot `
             -ChildPath $ScriptConfig.ModuleManifestRelativePath
         if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
-            throw "Built module manifest '$manifestPath' was not found. Run Build-SubscriptionCostAlert.ps1 first."
+            throw "Built module manifest '$manifestPath' was not found. Run Build-SubscriptionCostAlertModule.ps1 first."
         }
 
         Import-Module -Name $manifestPath -Force -ErrorAction Stop

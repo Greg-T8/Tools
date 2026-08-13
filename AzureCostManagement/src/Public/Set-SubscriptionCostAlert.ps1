@@ -17,11 +17,12 @@ Program: Set-SubscriptionCostAlert.ps1
 function Set-SubscriptionCostAlert {
     <#
     .SYNOPSIS
-    Updates email recipients on subscription anomaly or budget alerts.
+    Updates recipients on subscription alerts and configuration on budget alerts.
 
     .DESCRIPTION
-    Replaces, adds, or removes recipients on the selected alert type while
-    preserving schedules, thresholds, amounts, filters, and notification owner.
+    Replaces, adds, or removes recipients on the selected alert type. For a
+    Budget alert, it can also update the amount, Actual and Forecasted
+    thresholds, and disable either notification condition.
     #>
     [CmdletBinding(SupportsShouldProcess = $true)]
     param(
@@ -30,7 +31,6 @@ function Set-SubscriptionCostAlert {
         [string]$SubscriptionId,
 
         [Parameter(
-            Mandatory,
             HelpMessage = 'Replacement addresses, or @{ Add = "address"; Remove = "address" }. SMTP: prefixes are accepted and removed before Azure is called.'
         )]
         [ValidateNotNull()]
@@ -43,15 +43,64 @@ function Set-SubscriptionCostAlert {
         [string]$ActionName = 'SubscriptionAnomalyAlert',
 
         [AllowEmptyString()]
-        [string]$BudgetName = ''
+        [string]$BudgetName = '',
+
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$BudgetAmount,
+
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$ActualPercent,
+
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$ForecastedPercent,
+
+        [switch]$DisableActual,
+
+        [switch]$DisableForecasted
     )
 
-    . $script:SubscriptionCostAlertSetHelpers
+    # Load this operation's private helpers once per module session.
+    if (-not (Get-Command `
+            -Name 'Confirm-SubscriptionCostAlertSetUpdatePrerequisite' `
+            -CommandType Function `
+            -ErrorAction SilentlyContinue)) {
+        . $script:SubscriptionCostAlertSetHelpers
+    }
 
-        # Validate local prerequisites and parse the requested replacement or delta operation.
-        Confirm-SubscriptionCostAlertSetUpdatePrerequisite
-        $recipientChange = New-SubscriptionCostAlertSetRecipientChange -EmailRecipient $EmailRecipient
-        $alertConfig = New-SubscriptionCostAlertSetAlertConfig
+    # Identify optional recipient and budget-setting requests before selecting alert targets.
+    $hasEmailRecipient = $PSBoundParameters.ContainsKey('EmailRecipient')
+    $hasBudgetSetting = (
+        $PSBoundParameters.ContainsKey('BudgetAmount') -or
+        $PSBoundParameters.ContainsKey('ActualPercent') -or
+        $PSBoundParameters.ContainsKey('ForecastedPercent') -or
+        $DisableActual.IsPresent -or
+        $DisableForecasted.IsPresent
+    )
+    if (-not $hasEmailRecipient -and -not $hasBudgetSetting) {
+        throw 'Specify EmailRecipient or at least one budget setting to update.'
+    }
+    if ($hasBudgetSetting -and $AlertType -ne 'Budget') {
+        throw 'BudgetAmount, ActualPercent, ForecastedPercent, DisableActual, and DisableForecasted require AlertType Budget.'
+    }
+
+    # Validate local prerequisites and construct only the requested update operations.
+    Confirm-SubscriptionCostAlertSetUpdatePrerequisite
+    $recipientChange = if ($hasEmailRecipient) {
+        New-SubscriptionCostAlertSetRecipientChange -EmailRecipient $EmailRecipient
+    }
+    else {
+        $null
+    }
+    $budgetChange = New-SubscriptionCostAlertSetBudgetChange `
+        -HasBudgetAmount ($PSBoundParameters.ContainsKey('BudgetAmount')) `
+        -BudgetAmount $BudgetAmount `
+        -HasActualPercent ($PSBoundParameters.ContainsKey('ActualPercent')) `
+        -ActualPercent $ActualPercent `
+        -HasForecastedPercent ($PSBoundParameters.ContainsKey('ForecastedPercent')) `
+        -ForecastedPercent $ForecastedPercent `
+        -DisableActual $DisableActual.IsPresent `
+        -DisableForecasted $DisableForecasted.IsPresent
+    $alertConfig = New-SubscriptionCostAlertSetAlertConfig
 
         # Read and validate the selected anomaly target before applying any changes.
         if ($AlertType -in @('All', 'Anomaly')) {
@@ -80,13 +129,13 @@ function Set-SubscriptionCostAlert {
                 -Url $alertConfig.AnomalyAlertUrl
         }
 
-        # Apply the requested recipient operation to the selected budget alert.
+        # Apply the requested recipient and configuration operations to the selected budget alert.
         if ($AlertType -in @('All', 'Budget')) {
-            Set-SubscriptionCostAlertSetAlertRecipient `
-                -Alert $budgetAlert `
-                -AlertName $alertConfig.BudgetName `
-                -AlertType 'BudgetAlert' `
+            Set-SubscriptionCostAlertSetBudgetAlert `
+                -Budget $budgetAlert `
+                -BudgetChange $budgetChange `
                 -CommandContext $PSCmdlet `
+                -AlertName $alertConfig.BudgetName `
                 -RecipientChange $recipientChange `
                 -Url $alertConfig.BudgetAlertUrl
         }

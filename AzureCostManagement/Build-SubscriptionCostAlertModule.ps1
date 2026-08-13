@@ -5,7 +5,7 @@ Builds and validates the SubscriptionCostAlert PowerShell module.
 .DESCRIPTION
 Combines public functions and operation-specific private helper bundles into one script module,
 copies the manifest and Bicep dependencies, and validates the completed module
-package in the Output directory.
+package in the repository root by default.
 
 .CONTEXT
 ALZ lab - FinOps subscription cost alert module build.
@@ -29,11 +29,11 @@ param(
 
 # Resolve default paths after parameter binding for Windows PowerShell 5.1 compatibility.
 if ([string]::IsNullOrWhiteSpace($SourcePath)) {
-    $SourcePath = Join-Path -Path $PSScriptRoot -ChildPath 'Src'
+    $SourcePath = Join-Path -Path $PSScriptRoot -ChildPath 'src'
 }
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
-    $OutputPath = Join-Path -Path $PSScriptRoot -ChildPath 'Output'
+    $OutputPath = $PSScriptRoot
 }
 
 # Define the stable module and source file names used by the build.

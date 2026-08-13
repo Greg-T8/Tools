@@ -459,11 +459,13 @@ function New-SubscriptionCostAlertSetAlertUpdateResult {
 
             [Parameter(Mandatory)]
             [ValidateSet('Updated', 'Unchanged', 'WhatIf')]
-            [string]$Status
+            [string]$Status,
+
+            [pscustomobject]$BudgetState
         )
 
         # Emit a concise result while retaining before-and-after recipient collections for automation.
-        return [pscustomobject]@{
+        $result = [ordered]@{
             AlertName              = $AlertName
             AlertType              = $AlertType
             EmailRecipient         = $EmailAddress
@@ -471,6 +473,17 @@ function New-SubscriptionCostAlertSetAlertUpdateResult {
             Status                 = $Status
             SubscriptionId         = $SubscriptionId
         }
+
+        # Include the resulting budget configuration only for budget-alert operations.
+        if ($null -ne $BudgetState) {
+            $result.BudgetAmount      = $BudgetState.BudgetAmount
+            $result.ActualEnabled     = $BudgetState.ActualEnabled
+            $result.ActualPercent     = $BudgetState.ActualPercent
+            $result.ForecastedEnabled = $BudgetState.ForecastedEnabled
+            $result.ForecastedPercent = $BudgetState.ForecastedPercent
+        }
+
+        return [pscustomobject]$result
     }
 
 <#
@@ -496,13 +509,14 @@ function New-SubscriptionCostAlertSetBudgetUpdateBody {
             [Parameter(Mandatory)]
             [pscustomobject]$Budget,
 
-            [Parameter(Mandatory)]
             [string[]]$EmailAddress
         )
 
-        # Apply the same recipient list to every existing budget notification.
-        foreach ($notificationProperty in $Budget.properties.notifications.psobject.Properties) {
-            $notificationProperty.Value.contactEmails = $EmailAddress
+        # Apply a requested recipient list to every existing budget notification.
+        if ($PSBoundParameters.ContainsKey('EmailAddress')) {
+            foreach ($notificationProperty in $Budget.properties.notifications.psobject.Properties) {
+                $notificationProperty.Value.contactEmails = $EmailAddress
+            }
         }
         $property = [ordered]@{
             amount        = $Budget.properties.amount
@@ -526,6 +540,324 @@ function New-SubscriptionCostAlertSetBudgetUpdateBody {
         }
 
         return $body
+    }
+
+<#
+.SYNOPSIS
+Defines the New-SubscriptionCostAlertSetBudgetChange module function.
+
+.DESCRIPTION
+Creates a normalized description of the budget settings requested by the caller.
+
+.CONTEXT
+ALZ lab - FinOps subscription cost alert module source.
+
+.AUTHOR
+Greg Tate
+
+.NOTES
+Program: New-SubscriptionCostAlertSetBudgetChange.ps1
+#>
+function New-SubscriptionCostAlertSetBudgetChange {
+        # Retain parameter-presence metadata so omitted settings remain unchanged.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [bool]$HasBudgetAmount,
+
+            [Parameter(Mandatory)]
+            [int]$BudgetAmount,
+
+            [Parameter(Mandatory)]
+            [bool]$HasActualPercent,
+
+            [Parameter(Mandatory)]
+            [int]$ActualPercent,
+
+            [Parameter(Mandatory)]
+            [bool]$HasForecastedPercent,
+
+            [Parameter(Mandatory)]
+            [int]$ForecastedPercent,
+
+            [Parameter(Mandatory)]
+            [bool]$DisableActual,
+
+            [Parameter(Mandatory)]
+            [bool]$DisableForecasted
+        )
+
+        # Return a value object that distinguishes an omitted value from a supplied default.
+        return [pscustomobject]@{
+            ActualPercent          = $ActualPercent
+            BudgetAmount          = $BudgetAmount
+            DisableActual         = $DisableActual
+            DisableForecasted     = $DisableForecasted
+            ForecastedPercent     = $ForecastedPercent
+            HasActualPercent      = $HasActualPercent
+            HasBudgetAmount       = $HasBudgetAmount
+            HasForecastedPercent  = $HasForecastedPercent
+        }
+    }
+
+<#
+.SYNOPSIS
+Defines the Get-SubscriptionCostAlertSetBudgetNotification module function.
+
+.DESCRIPTION
+Finds the unique Actual or Forecasted notification configured on a budget.
+
+.CONTEXT
+ALZ lab - FinOps subscription cost alert module source.
+
+.AUTHOR
+Greg Tate
+
+.NOTES
+Program: Get-SubscriptionCostAlertSetBudgetNotification.ps1
+#>
+function Get-SubscriptionCostAlertSetBudgetNotification {
+        # Locate a single condition safely because one requested percentage cannot target duplicates.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [pscustomobject]$Budget,
+
+            [Parameter(Mandatory)]
+            [ValidateSet('Actual', 'Forecasted')]
+            [string]$ThresholdType
+        )
+
+        # Filter notification properties by their native Cost Management threshold type.
+        $notification = @(
+            $Budget.properties.notifications.psobject.Properties |
+                Where-Object { $_.Value.thresholdType -ieq $ThresholdType }
+        )
+        if ($notification.Count -gt 1) {
+            throw "Budget contains more than one $ThresholdType notification. Update it manually so this command has one unambiguous target."
+        }
+
+        if ($notification.Count -eq 1) {
+            return $notification[0]
+        }
+    }
+
+<#
+.SYNOPSIS
+Defines the Get-SubscriptionCostAlertSetBudgetState module function.
+
+.DESCRIPTION
+Returns the budget amount and current Actual and Forecasted notification state.
+
+.CONTEXT
+ALZ lab - FinOps subscription cost alert module source.
+
+.AUTHOR
+Greg Tate
+
+.NOTES
+Program: Get-SubscriptionCostAlertSetBudgetState.ps1
+#>
+function Get-SubscriptionCostAlertSetBudgetState {
+        # Project the requested budget fields into a stable result-object shape.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [pscustomobject]$Budget
+        )
+
+        # Resolve each supported notification condition before reading its settings.
+        $actualNotification = @(Get-SubscriptionCostAlertSetBudgetNotification `
+                -Budget $Budget `
+                -ThresholdType 'Actual')
+        $forecastedNotification = @(Get-SubscriptionCostAlertSetBudgetNotification `
+                -Budget $Budget `
+                -ThresholdType 'Forecasted')
+
+        # Return null condition fields when a budget intentionally omits that alert type.
+        return [pscustomobject]@{
+            ActualEnabled     = if ($actualNotification.Count -eq 1) { $actualNotification[0].Value.enabled } else { $null }
+            ActualPercent     = if ($actualNotification.Count -eq 1) { $actualNotification[0].Value.threshold } else { $null }
+            BudgetAmount      = $Budget.properties.amount
+            ForecastedEnabled = if ($forecastedNotification.Count -eq 1) { $forecastedNotification[0].Value.enabled } else { $null }
+            ForecastedPercent = if ($forecastedNotification.Count -eq 1) { $forecastedNotification[0].Value.threshold } else { $null }
+        }
+    }
+
+<#
+.SYNOPSIS
+Defines the New-SubscriptionCostAlertSetBudgetNotification module function.
+
+.DESCRIPTION
+Creates one Cost Management budget notification for an absent condition.
+
+.CONTEXT
+ALZ lab - FinOps subscription cost alert module source.
+
+.AUTHOR
+Greg Tate
+
+.NOTES
+Program: New-SubscriptionCostAlertSetBudgetNotification.ps1
+#>
+function New-SubscriptionCostAlertSetBudgetNotification {
+        # Create the minimal writable notification shape for a requested missing condition.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [string[]]$EmailAddress,
+
+            [Parameter(Mandatory)]
+            [int]$Percent,
+
+            [Parameter(Mandatory)]
+            [ValidateSet('Actual', 'Forecasted')]
+            [string]$ThresholdType,
+
+            [Parameter(Mandatory)]
+            [bool]$Disabled
+        )
+
+        # Use the Cost Management operator expected for each supported threshold type.
+        $operator = if ($ThresholdType -eq 'Actual') {
+            'GreaterThan'
+        }
+        else {
+            'GreaterThanOrEqualTo'
+        }
+
+        return [pscustomobject]@{
+            contactEmails = $EmailAddress
+            enabled       = -not $Disabled
+            locale        = 'en-us'
+            operator      = $operator
+            threshold     = $Percent
+            thresholdType = $ThresholdType
+        }
+    }
+
+<#
+.SYNOPSIS
+Defines the Get-SubscriptionCostAlertSetBudgetNotificationName module function.
+
+.DESCRIPTION
+Creates an unused notification key for a newly added budget condition.
+
+.CONTEXT
+ALZ lab - FinOps subscription cost alert module source.
+
+.AUTHOR
+Greg Tate
+
+.NOTES
+Program: Get-SubscriptionCostAlertSetBudgetNotificationName.ps1
+#>
+function Get-SubscriptionCostAlertSetBudgetNotificationName {
+        # Generate a readable key without colliding with another existing notification.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [pscustomobject]$Budget,
+
+            [Parameter(Mandatory)]
+            [int]$Percent,
+
+            [Parameter(Mandatory)]
+            [ValidateSet('Actual', 'Forecasted')]
+            [string]$ThresholdType
+        )
+
+        # Append a numeric suffix only when a custom notification already owns the natural key.
+        $baseName = "$ThresholdType`At$Percent`Percent"
+        $name = $baseName
+        $suffix = 2
+        while ($Budget.properties.notifications.psobject.Properties.Name -contains $name) {
+            $name = "$baseName-$suffix"
+            $suffix++
+        }
+
+        return $name
+    }
+
+<#
+.SYNOPSIS
+Defines the Set-SubscriptionCostAlertSetBudgetCondition module function.
+
+.DESCRIPTION
+Updates or creates one Actual or Forecasted budget notification condition.
+
+.CONTEXT
+ALZ lab - FinOps subscription cost alert module source.
+
+.AUTHOR
+Greg Tate
+
+.NOTES
+Program: Set-SubscriptionCostAlertSetBudgetCondition.ps1
+#>
+function Set-SubscriptionCostAlertSetBudgetCondition {
+        # Apply only settings explicitly requested for the selected condition type.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [pscustomobject]$Budget,
+
+            [Parameter(Mandatory)]
+            [bool]$Disable,
+
+            [Parameter(Mandatory)]
+            [string[]]$EmailAddress,
+
+            [Parameter(Mandatory)]
+            [bool]$HasPercent,
+
+            [Parameter(Mandatory)]
+            [int]$Percent,
+
+            [Parameter(Mandatory)]
+            [ValidateSet('Actual', 'Forecasted')]
+            [string]$ThresholdType
+        )
+
+        # Leave an absent condition untouched unless a requested percentage supplies its definition.
+        $notification = @(Get-SubscriptionCostAlertSetBudgetNotification `
+                -Budget $Budget `
+                -ThresholdType $ThresholdType)
+        if ($notification.Count -eq 0) {
+            if (-not $HasPercent) {
+                return $false
+            }
+
+            # Add a missing condition with the requested threshold and the budget's normalized recipients.
+            $notificationName = Get-SubscriptionCostAlertSetBudgetNotificationName `
+                -Budget $Budget `
+                -Percent $Percent `
+                -ThresholdType $ThresholdType
+            $notificationValue = New-SubscriptionCostAlertSetBudgetNotification `
+                -EmailAddress $EmailAddress `
+                -Percent $Percent `
+                -ThresholdType $ThresholdType `
+                -Disabled $Disable
+            $Budget.properties.notifications |
+                Add-Member `
+                    -MemberType NoteProperty `
+                    -Name $notificationName `
+                    -Value $notificationValue
+            return $true
+        }
+
+        # Change the existing threshold and/or disable state without altering unrequested properties.
+        $changed = $false
+        if ($HasPercent -and $notification[0].Value.threshold -ne $Percent) {
+            $notification[0].Value.threshold = $Percent
+            $changed = $true
+        }
+        if ($Disable -and $notification[0].Value.enabled -ne $false) {
+            $notification[0].Value.enabled = $false
+            $changed = $true
+        }
+
+        return $changed
     }
 
 <#
@@ -829,6 +1161,128 @@ function Set-SubscriptionCostAlertSetAlertRecipient {
         return New-SubscriptionCostAlertSetAlertUpdateResult `
             -AlertName $AlertName `
             -AlertType $AlertType `
+            -EmailAddress $updatedEmailAddress `
+            -PreviousEmailAddress $previousEmailAddress `
+            -Status 'Updated'
+    }
+
+<#
+.SYNOPSIS
+Defines the Set-SubscriptionCostAlertSetBudgetAlert module function.
+
+.DESCRIPTION
+Applies requested recipient and configuration changes to one Cost Management budget.
+
+.CONTEXT
+ALZ lab - FinOps subscription cost alert module source.
+
+.AUTHOR
+Greg Tate
+
+.NOTES
+Program: Set-SubscriptionCostAlertSetBudgetAlert.ps1
+#>
+function Set-SubscriptionCostAlertSetBudgetAlert {
+        # Update a named budget only when its requested desired state differs from the current state.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [pscustomobject]$Budget,
+
+            [Parameter(Mandatory)]
+            [pscustomobject]$BudgetChange,
+
+            [Parameter(Mandatory)]
+            [string]$AlertName,
+
+            [Parameter(Mandatory)]
+            [System.Management.Automation.PSCmdlet]$CommandContext,
+
+            [pscustomobject]$RecipientChange,
+
+            [Parameter(Mandatory)]
+            [string]$Url
+        )
+
+        # Normalize existing recipients once for comparison and for any newly created notification.
+        $previousEmailAddress = @(ConvertTo-SubscriptionCostAlertSetEmailAddressList -EmailAddress (
+                $Budget.properties.notifications.psobject.Properties |
+                    ForEach-Object { $_.Value.contactEmails }
+            ))
+        $updatedEmailAddress = if ($null -ne $RecipientChange) {
+            New-SubscriptionCostAlertSetUpdatedEmailAddress `
+                -CurrentEmailAddress $previousEmailAddress `
+                -RecipientChange $RecipientChange
+        }
+        else {
+            $previousEmailAddress
+        }
+
+        # Track each requested difference before composing the writable body.
+        $changed = $false
+        if ($null -ne $RecipientChange -and -not (Test-SubscriptionCostAlertSetEmailAddressListEqual `
+                -FirstEmailAddress $previousEmailAddress `
+                -SecondEmailAddress $updatedEmailAddress)) {
+            foreach ($notificationProperty in $Budget.properties.notifications.psobject.Properties) {
+                $notificationProperty.Value.contactEmails = $updatedEmailAddress
+            }
+            $changed = $true
+        }
+        if ($BudgetChange.HasBudgetAmount -and $Budget.properties.amount -ne $BudgetChange.BudgetAmount) {
+            $Budget.properties.amount = $BudgetChange.BudgetAmount
+            $changed = $true
+        }
+        if (Set-SubscriptionCostAlertSetBudgetCondition `
+                -Budget $Budget `
+                -Disable $BudgetChange.DisableActual `
+                -EmailAddress $updatedEmailAddress `
+                -HasPercent $BudgetChange.HasActualPercent `
+                -Percent $BudgetChange.ActualPercent `
+                -ThresholdType 'Actual') {
+            $changed = $true
+        }
+        if (Set-SubscriptionCostAlertSetBudgetCondition `
+                -Budget $Budget `
+                -Disable $BudgetChange.DisableForecasted `
+                -EmailAddress $updatedEmailAddress `
+                -HasPercent $BudgetChange.HasForecastedPercent `
+                -Percent $BudgetChange.ForecastedPercent `
+                -ThresholdType 'Forecasted') {
+            $changed = $true
+        }
+
+        # Derive the result from the intended state, including any newly created condition.
+        $budgetState = Get-SubscriptionCostAlertSetBudgetState -Budget $Budget
+        if (-not $changed) {
+            return New-SubscriptionCostAlertSetAlertUpdateResult `
+                -AlertName $AlertName `
+                -AlertType 'BudgetAlert' `
+                -BudgetState $budgetState `
+                -EmailAddress $updatedEmailAddress `
+                -PreviousEmailAddress $previousEmailAddress `
+                -Status 'Unchanged'
+        }
+
+        # Honor WhatIf and confirmation preferences before persisting the budget update.
+        $target = "BudgetAlert '$AlertName' in subscription '$SubscriptionId'"
+        if (-not $CommandContext.ShouldProcess($target, 'Update budget alert settings')) {
+            return New-SubscriptionCostAlertSetAlertUpdateResult `
+                -AlertName $AlertName `
+                -AlertType 'BudgetAlert' `
+                -BudgetState $budgetState `
+                -EmailAddress $updatedEmailAddress `
+                -PreviousEmailAddress $previousEmailAddress `
+                -Status 'WhatIf'
+        }
+
+        # Project only writable Cost Management fields and send the desired configuration.
+        $body = New-SubscriptionCostAlertSetBudgetUpdateBody -Budget $Budget
+        Invoke-SubscriptionCostAlertSetCostManagementResourceUpdate -Body $body -Url $Url
+
+        return New-SubscriptionCostAlertSetAlertUpdateResult `
+            -AlertName $AlertName `
+            -AlertType 'BudgetAlert' `
+            -BudgetState $budgetState `
             -EmailAddress $updatedEmailAddress `
             -PreviousEmailAddress $previousEmailAddress `
             -Status 'Updated'
