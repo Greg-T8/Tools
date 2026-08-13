@@ -29,7 +29,7 @@ param(
 
 # Resolve default paths after parameter binding for Windows PowerShell 5.1 compatibility.
 if ([string]::IsNullOrWhiteSpace($SourcePath)) {
-    $SourcePath = Join-Path -Path $PSScriptRoot -ChildPath 'SrcSubscriptionCostAlert'
+    $SourcePath = Join-Path -Path $PSScriptRoot -ChildPath 'Src'
 }
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
