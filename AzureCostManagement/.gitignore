@@ -1,0 +1,57 @@
+# Editor / IDE
+.vscode/
+.vs/
+.idea/
+*.code-workspace
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local environment / secrets
+.env
+.env.*
+*.local.json
+*.secret
+*.key
+*.pfx
+*.pem
+*.cer
+*.pubxml
+*.publishsettings
+
+# Logs and temp files
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+
+# Windows / Visual Studio
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# PowerShell / build artifacts
+TestResults/
+coverage/
+artifacts/
+bin/
+obj/
+
+# Local package caches
+packages/
+.npm/
+.pnpm-store/
+.terraform/
+.terraform.lock.hcl
+
+# Miscellaneous
+*.orig
+~$
+
+# Workspace file
+*.code-workspace
