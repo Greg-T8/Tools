@@ -52,6 +52,3 @@ packages/
 # Miscellaneous
 *.orig
 ~$
-
-# Workspace file
-*.code-workspace
