@@ -828,16 +828,46 @@ Program: New-SubscriptionCostAlertNewBudgetDeploymentConfig.ps1
 function New-SubscriptionCostAlertNewBudgetDeploymentConfig {
         # Build the deployment configuration from runtime parameters and the local template path.
         [CmdletBinding()]
-        param()
+        param(
+            [Parameter(Mandatory)]
+            [int]$ActualPercent,
+
+            [Parameter(Mandatory)]
+            [bool]$HasActualPercent,
+
+            [Parameter(Mandatory)]
+            [int]$ForecastedPercent,
+
+            [Parameter(Mandatory)]
+            [bool]$HasForecastedPercent
+        )
 
         # Derive a recognizable budget name from the target subscription's display name.
         $subscriptionDisplayName = Get-SubscriptionCostAlertNewBudgetSubscriptionDisplayName `
             -SubscriptionId $SubscriptionId
         $budgetName = "$subscriptionDisplayName"
 
-        # Validate the local alert-condition configuration before writing deployment inputs.
+        # Copy the standard alert conditions before applying invocation-specific threshold overrides.
+        $configuredAlertCondition = @(
+            foreach ($condition in $script:SubscriptionCostAlertNewBudgetConfig.AlertConditions) {
+                [ordered]@{
+                    AlertType = $condition.AlertType
+                    Percent   = if ($HasActualPercent -and $condition.AlertType -eq 'Actual') {
+                        $ActualPercent
+                    }
+                    elseif ($HasForecastedPercent -and $condition.AlertType -eq 'Forecasted') {
+                        $ForecastedPercent
+                    }
+                    else {
+                        $condition.Percent
+                    }
+                }
+            }
+        )
+
+        # Validate the resolved alert conditions before writing deployment inputs.
         $alertCondition = Get-SubscriptionCostAlertNewBudgetBudgetAlertCondition `
-            -AlertCondition $script:SubscriptionCostAlertNewBudgetConfig.AlertConditions
+            -AlertCondition $configuredAlertCondition
 
         # Stop before deployment when the derived resource name exceeds the template limit.
         if ($budgetName.Length -gt 63) {

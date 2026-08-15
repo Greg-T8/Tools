@@ -34,8 +34,10 @@ function New-SubscriptionCostAlert {
 
     .DESCRIPTION
     Creates either a Budget or Anomaly alert while enforcing mutually exclusive
-    type-specific parameters. BudgetAmount is required for Budget alerts. The
-    anomaly notification owner defaults to the first EmailRecipient value.
+    type-specific parameters. BudgetAmount is required for Budget alerts. An
+    optional Budget-only ActualPercent and ForecastedPercent values override
+    the standard actual-spend and forecast notification thresholds. The anomaly
+    notification owner defaults to the first EmailRecipient value.
     #>
     [CmdletBinding(DefaultParameterSetName = 'Anomaly', SupportsShouldProcess = $true)]
     param(
@@ -54,6 +56,14 @@ function New-SubscriptionCostAlert {
         [Parameter(ParameterSetName = 'Budget')]
         [ValidateRange(1, [int]::MaxValue)]
         [int]$BudgetAmount,
+
+        [Parameter(ParameterSetName = 'Budget')]
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$ActualPercent,
+
+        [Parameter(ParameterSetName = 'Budget')]
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$ForecastedPercent,
 
         [Parameter(ParameterSetName = 'Anomaly')]
         [AllowEmptyString()]
@@ -90,7 +100,11 @@ function New-SubscriptionCostAlert {
             # Validate runtime prerequisites and recipient values before building deployment inputs.
             Confirm-SubscriptionCostAlertNewBudgetDeploymentPrerequisite
             Confirm-SubscriptionCostAlertNewBudgetEmailRecipient -EmailRecipient $EmailRecipient
-            $deploymentConfig = New-SubscriptionCostAlertNewBudgetDeploymentConfig
+            $deploymentConfig = New-SubscriptionCostAlertNewBudgetDeploymentConfig `
+                -ActualPercent $ActualPercent `
+                -HasActualPercent ($PSBoundParameters.ContainsKey('ActualPercent')) `
+                -ForecastedPercent $ForecastedPercent `
+                -HasForecastedPercent ($PSBoundParameters.ContainsKey('ForecastedPercent'))
 
             # Preserve the caller's Azure CLI subscription while targeting the requested subscription.
             $originalSubscriptionId = Get-SubscriptionCostAlertNewBudgetCurrentSubscriptionId
@@ -106,8 +120,11 @@ function New-SubscriptionCostAlert {
     }
 
     # Reject budget-only options and prepare anomaly defaults.
-    if ($PSBoundParameters.ContainsKey('BudgetAmount') -or $PSCmdlet.ParameterSetName -eq 'Budget') {
-        throw 'BudgetAmount is valid only when AlertType is Budget.'
+    if ($PSBoundParameters.ContainsKey('BudgetAmount') -or
+        $PSBoundParameters.ContainsKey('ActualPercent') -or
+        $PSBoundParameters.ContainsKey('ForecastedPercent') -or
+        $PSCmdlet.ParameterSetName -eq 'Budget') {
+        throw 'BudgetAmount, ActualPercent, and ForecastedPercent are valid only when AlertType is Budget.'
     }
     if ([string]::IsNullOrWhiteSpace($NotificationEmail)) {
         $NotificationEmail = $EmailRecipient[0]
@@ -2154,16 +2171,46 @@ Program: New-SubscriptionCostAlertNewBudgetDeploymentConfig.ps1
 function New-SubscriptionCostAlertNewBudgetDeploymentConfig {
         # Build the deployment configuration from runtime parameters and the local template path.
         [CmdletBinding()]
-        param()
+        param(
+            [Parameter(Mandatory)]
+            [int]$ActualPercent,
+
+            [Parameter(Mandatory)]
+            [bool]$HasActualPercent,
+
+            [Parameter(Mandatory)]
+            [int]$ForecastedPercent,
+
+            [Parameter(Mandatory)]
+            [bool]$HasForecastedPercent
+        )
 
         # Derive a recognizable budget name from the target subscription's display name.
         $subscriptionDisplayName = Get-SubscriptionCostAlertNewBudgetSubscriptionDisplayName `
             -SubscriptionId $SubscriptionId
         $budgetName = "$subscriptionDisplayName"
 
-        # Validate the local alert-condition configuration before writing deployment inputs.
+        # Copy the standard alert conditions before applying invocation-specific threshold overrides.
+        $configuredAlertCondition = @(
+            foreach ($condition in $script:SubscriptionCostAlertNewBudgetConfig.AlertConditions) {
+                [ordered]@{
+                    AlertType = $condition.AlertType
+                    Percent   = if ($HasActualPercent -and $condition.AlertType -eq 'Actual') {
+                        $ActualPercent
+                    }
+                    elseif ($HasForecastedPercent -and $condition.AlertType -eq 'Forecasted') {
+                        $ForecastedPercent
+                    }
+                    else {
+                        $condition.Percent
+                    }
+                }
+            }
+        )
+
+        # Validate the resolved alert conditions before writing deployment inputs.
         $alertCondition = Get-SubscriptionCostAlertNewBudgetBudgetAlertCondition `
-            -AlertCondition $script:SubscriptionCostAlertNewBudgetConfig.AlertConditions
+            -AlertCondition $configuredAlertCondition
 
         # Stop before deployment when the derived resource name exceeds the template limit.
         if ($budgetName.Length -gt 63) {

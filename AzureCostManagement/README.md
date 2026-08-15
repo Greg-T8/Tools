@@ -182,12 +182,55 @@ failure:
     -WhatIf
 ```
 
+For subscription-specific configuration, use the mutually exclusive `-CsvPath`
+mode. The CSV must contain `EmailRecipient`, `AlertType`, `SubscriptionId`,
+`SubscriptionName`, `BudgetAmount`, `BudgetPercent`, and `ForecastedPercent`. Separate multiple
+recipients in one `EmailRecipient` cell with semicolons. `SubscriptionName` is
+optional report-only metadata; `SubscriptionId` identifies the Azure target.
+Budget rows require positive `BudgetAmount`, `BudgetPercent` (actual-spend
+threshold), and `ForecastedPercent` (forecast threshold) values, while Anomaly
+rows must leave all three budget columns blank.
+
+```csv
+EmailRecipient,AlertType,SubscriptionId,SubscriptionName,BudgetAmount,BudgetPercent,ForecastedPercent
+finops@contoso.com;owner@contoso.com,Budget,00000000-0000-0000-0000-000000000000,Engineering,1000,120,90
+finops@contoso.com,Anomaly,11111111-1111-1111-1111-111111111111,Shared Services,,,
+```
+
+Preview every requested CSV deployment before applying it:
+
+```powershell
+./Deploy-AllSubscriptionCostAlerts.ps1 `
+    -CsvPath ./subscription-cost-alerts.csv `
+    -WhatIf
+```
+
 `Remove-AllSubscriptionCostAlerts.ps1` is intentionally bounded to its
 configured subscription allowlist. It previews every target, requests one
 high-impact confirmation for a live cleanup, and supports `-WhatIf`:
 
 ```powershell
 ./Remove-AllSubscriptionCostAlerts.ps1 -WhatIf
+```
+
+## Billing Subscription Inventory
+
+`Get-BillingSubscriptions.ps1` lists current subscriptions billed to a billing
+account. With no parameters, it discovers one accessible billing account; if
+multiple accounts are available, it lists their IDs and requires an explicit
+selection. It also accepts either the billing-account name or its full ARM
+resource ID, follows all API result pages, and does not change the active Azure
+CLI subscription:
+
+```powershell
+./Get-BillingSubscriptions.ps1
+```
+
+Select a specific billing account when more than one is accessible:
+
+```powershell
+./Get-BillingSubscriptions.ps1 `
+    -BillingAccountId '00000000-0000-0000-0000-000000000000:00000000-0000-0000-0000-000000000000_2019-05-31'
 ```
 
 ## Validate Changes
@@ -197,7 +240,7 @@ Build the package after source changes, then run the mock-only Pester tests:
 ```powershell
 ./Build-SubscriptionCostAlertModule.ps1
 
-Invoke-Pester ./tests/Set-SubscriptionCostAlert.Tests.ps1
+Invoke-Pester ./tests
 ```
 
 The build parses source fragments, builds the generated module, validates the

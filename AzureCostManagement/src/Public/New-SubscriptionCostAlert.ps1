@@ -21,8 +21,10 @@ function New-SubscriptionCostAlert {
 
     .DESCRIPTION
     Creates either a Budget or Anomaly alert while enforcing mutually exclusive
-    type-specific parameters. BudgetAmount is required for Budget alerts. The
-    anomaly notification owner defaults to the first EmailRecipient value.
+    type-specific parameters. BudgetAmount is required for Budget alerts. An
+    optional Budget-only ActualPercent and ForecastedPercent values override
+    the standard actual-spend and forecast notification thresholds. The anomaly
+    notification owner defaults to the first EmailRecipient value.
     #>
     [CmdletBinding(DefaultParameterSetName = 'Anomaly', SupportsShouldProcess = $true)]
     param(
@@ -41,6 +43,14 @@ function New-SubscriptionCostAlert {
         [Parameter(ParameterSetName = 'Budget')]
         [ValidateRange(1, [int]::MaxValue)]
         [int]$BudgetAmount,
+
+        [Parameter(ParameterSetName = 'Budget')]
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$ActualPercent,
+
+        [Parameter(ParameterSetName = 'Budget')]
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$ForecastedPercent,
 
         [Parameter(ParameterSetName = 'Anomaly')]
         [AllowEmptyString()]
@@ -77,7 +87,11 @@ function New-SubscriptionCostAlert {
             # Validate runtime prerequisites and recipient values before building deployment inputs.
             Confirm-SubscriptionCostAlertNewBudgetDeploymentPrerequisite
             Confirm-SubscriptionCostAlertNewBudgetEmailRecipient -EmailRecipient $EmailRecipient
-            $deploymentConfig = New-SubscriptionCostAlertNewBudgetDeploymentConfig
+            $deploymentConfig = New-SubscriptionCostAlertNewBudgetDeploymentConfig `
+                -ActualPercent $ActualPercent `
+                -HasActualPercent ($PSBoundParameters.ContainsKey('ActualPercent')) `
+                -ForecastedPercent $ForecastedPercent `
+                -HasForecastedPercent ($PSBoundParameters.ContainsKey('ForecastedPercent'))
 
             # Preserve the caller's Azure CLI subscription while targeting the requested subscription.
             $originalSubscriptionId = Get-SubscriptionCostAlertNewBudgetCurrentSubscriptionId
@@ -93,8 +107,11 @@ function New-SubscriptionCostAlert {
     }
 
     # Reject budget-only options and prepare anomaly defaults.
-    if ($PSBoundParameters.ContainsKey('BudgetAmount') -or $PSCmdlet.ParameterSetName -eq 'Budget') {
-        throw 'BudgetAmount is valid only when AlertType is Budget.'
+    if ($PSBoundParameters.ContainsKey('BudgetAmount') -or
+        $PSBoundParameters.ContainsKey('ActualPercent') -or
+        $PSBoundParameters.ContainsKey('ForecastedPercent') -or
+        $PSCmdlet.ParameterSetName -eq 'Budget') {
+        throw 'BudgetAmount, ActualPercent, and ForecastedPercent are valid only when AlertType is Budget.'
     }
     if ([string]::IsNullOrWhiteSpace($NotificationEmail)) {
         $NotificationEmail = $EmailRecipient[0]

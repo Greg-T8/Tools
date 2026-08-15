@@ -9,12 +9,16 @@
 Deploys or previews standard Cost Management alerts for enabled subscriptions.
 
 .DESCRIPTION
-Discovers enabled subscriptions in the current Azure CLI account and invokes
-the SubscriptionCostAlert module for each standard alert type. One
-or more email addresses are used for all alert recipients. The optional
-NotificationEmail identifies the anomaly alert's responsible contact; when it
-is omitted, the first recipient is used. The script emits one result object per
-rule deployment and continues after subscription-specific failures.
+The SharedDefaults parameter set discovers enabled subscriptions in the current
+Azure CLI account and invokes the SubscriptionCostAlert module for each
+standard alert type. One or more email addresses are used for all alert
+recipients. The optional NotificationEmail identifies the anomaly alert's
+responsible contact; when it is omitted, the first recipient is used.
+
+The Csv parameter set reads one Budget or Anomaly deployment per row. It
+validates every CSV row before contacting Azure, uses SubscriptionId as the
+target, and treats SubscriptionName as report-only metadata. The script emits
+one result object per rule deployment and continues after remote failures.
 
 .CONTEXT
 ALZ lab - FinOps cross-subscription cost alert configuration.
@@ -26,9 +30,10 @@ Greg Tate
 Program: Deploy-AllSubscriptionCostAlerts.ps1
 #>
 
-[CmdletBinding(SupportsShouldProcess = $true)]
+[CmdletBinding(DefaultParameterSetName = 'SharedDefaults', SupportsShouldProcess = $true)]
 param(
     [Parameter(
+        ParameterSetName = 'SharedDefaults',
         Mandatory,
         HelpMessage = 'One or more email addresses used as recipients for every anomaly and budget alert.'
     )]
@@ -36,6 +41,7 @@ param(
     [string[]]$EmailRecipient,
 
     [Parameter(
+        ParameterSetName = 'SharedDefaults',
         Mandatory,
         HelpMessage = 'Positive whole-currency amount used for every monthly subscription budget.'
     )]
@@ -43,10 +49,19 @@ param(
     [int]$BudgetAmount,
 
     [Parameter(
+        ParameterSetName = 'SharedDefaults',
         HelpMessage = 'Email address for the anomaly alert responsible contact. Defaults to the first EmailRecipient value.'
     )]
     [AllowEmptyString()]
-    [string]$NotificationEmail = ''
+    [string]$NotificationEmail = '',
+
+    [Parameter(
+        ParameterSetName = 'CsvPath',
+        Mandatory,
+        HelpMessage = 'Path to a CSV containing one Budget or Anomaly alert deployment per row.'
+    )]
+    [ValidateNotNullOrEmpty()]
+    [string]$CsvPath
 )
 
 #region CONFIGURATION
@@ -61,11 +76,24 @@ $ScriptConfig = [ordered]@{
 $Main = {
     . $Helpers
 
-    # Validate the runtime recipients and current Azure CLI session before importing the module.
-    Confirm-EmailRecipient -EmailRecipient $EmailRecipient
+    # Validate the selected input mode before any Azure CLI or module deployment calls.
+    if ($PSCmdlet.ParameterSetName -eq 'CsvPath') {
+        $deploymentConfig = Import-CsvDeploymentConfig -Path $CsvPath
+    }
+    else {
+        Confirm-EmailRecipient -EmailRecipient $EmailRecipient
+        $deploymentConfig = New-DeploymentConfig
+    }
+
+    # Verify Azure CLI access and import the module after input validation succeeds.
     Confirm-DeploymentPrerequisite
     Import-SubscriptionCostAlertModule
-    $deploymentConfig = New-DeploymentConfig
+
+    if ($PSCmdlet.ParameterSetName -eq 'CsvPath') {
+        # Deploy one requested alert per validated CSV row without broad subscription discovery.
+        Invoke-CsvCostAlertDeployment -DeploymentConfig $deploymentConfig
+        return
+    }
 
     # Discover subscriptions without changing the caller's active Azure CLI subscription.
     $subscription = Get-Subscription
@@ -184,10 +212,159 @@ $Helpers = {
 
         # Return the shared values required by every module invocation.
         return [pscustomobject]@{
-            BudgetAmount      = $BudgetAmount
-            EmailRecipient    = [string[]]$EmailRecipient
-            NotificationEmail = $effectiveNotificationEmail
+            ActualPercent         = 0
+            BudgetAmount          = $BudgetAmount
+            CsvRowNumber          = 0
+            EmailRecipient        = [string[]]$EmailRecipient
+            ForecastedPercent     = 0
+            HasActualPercent      = $false
+            HasForecastedPercent  = $false
+            NotificationEmail     = $effectiveNotificationEmail
         }
+    }
+
+    function Import-CsvDeploymentConfig {
+        # Import and validate every CSV row before any Azure CLI deployment calls occur.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [string]$Path
+        )
+
+        # Confirm the file exists and exposes the required deployment columns.
+        if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+            throw "CSV file '$Path' was not found."
+        }
+
+        $headerLine = Get-Content -LiteralPath $Path -TotalCount 1
+        if ([string]::IsNullOrWhiteSpace($headerLine)) {
+            throw "CSV file '$Path' must contain a header row."
+        }
+
+        try {
+            $headerSample = @($headerLine, $headerLine) | ConvertFrom-Csv -ErrorAction Stop
+            $headerName = @($headerSample[0].PSObject.Properties.Name)
+            $csvRow = @(Import-Csv -LiteralPath $Path -ErrorAction Stop)
+        }
+        catch {
+            throw "Unable to parse CSV file '$Path': $($_.Exception.Message)"
+        }
+
+        $requiredColumn = @(
+            'EmailRecipient'
+            'AlertType'
+            'SubscriptionId'
+            'SubscriptionName'
+            'BudgetAmount'
+            'BudgetPercent'
+            'ForecastedPercent'
+        )
+        $missingColumn = @($requiredColumn | Where-Object { $_ -notin $headerName })
+        if ($missingColumn.Count -gt 0) {
+            throw "CSV file '$Path' is missing required column(s): $($missingColumn -join ', ')."
+        }
+        if ($csvRow.Count -eq 0) {
+            throw "CSV file '$Path' must contain at least one deployment row."
+        }
+
+        # Gather every structural row error before allowing any deployment to start.
+        $validationError = [System.Collections.Generic.List[string]]::new()
+        $deploymentConfig = [System.Collections.Generic.List[object]]::new()
+        $deploymentKey = @{}
+        $rowNumber = 2
+
+        foreach ($row in $csvRow) {
+            $emailRecipient = @(
+                ([string]$row.EmailRecipient).Split(';') |
+                    ForEach-Object { $_.Trim() } |
+                    Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+            )
+            $alertType = ([string]$row.AlertType).Trim()
+            $subscriptionId = ([string]$row.SubscriptionId).Trim()
+            $subscriptionName = ([string]$row.SubscriptionName).Trim()
+            $budgetAmountText = ([string]$row.BudgetAmount).Trim()
+            $budgetPercentText = ([string]$row.BudgetPercent).Trim()
+            $forecastedPercentText = ([string]$row.ForecastedPercent).Trim()
+            $budgetAmountValue = 0
+            $budgetPercentValue = 0
+            $forecastedPercentValue = 0
+            $rowIsValid = $true
+
+            # Require a non-empty recipient list, a supported alert type, and a canonical subscription identifier.
+            if ($emailRecipient.Count -eq 0) {
+                $validationError.Add("Row ${rowNumber}: EmailRecipient must contain at least one semicolon-delimited email address.")
+                $rowIsValid = $false
+            }
+            if ($alertType -notin @('Budget', 'Anomaly')) {
+                $validationError.Add("Row ${rowNumber}: AlertType must be Budget or Anomaly.")
+                $rowIsValid = $false
+            }
+            if ($subscriptionId -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$') {
+                $validationError.Add("Row ${rowNumber}: SubscriptionId must be a GUID.")
+                $rowIsValid = $false
+            }
+
+            # Apply alert-type-specific column requirements without interpreting SubscriptionName as an Azure lookup key.
+            if ($alertType -eq 'Budget') {
+                if (-not [int]::TryParse($budgetAmountText, [ref]$budgetAmountValue) -or $budgetAmountValue -lt 1) {
+                    $validationError.Add("Row ${rowNumber}: BudgetAmount must be a positive whole number for Budget alerts.")
+                    $rowIsValid = $false
+                }
+                if (-not [int]::TryParse($budgetPercentText, [ref]$budgetPercentValue) -or $budgetPercentValue -lt 1) {
+                    $validationError.Add("Row ${rowNumber}: BudgetPercent must be a positive whole number for Budget alerts.")
+                    $rowIsValid = $false
+                }
+                if (-not [int]::TryParse($forecastedPercentText, [ref]$forecastedPercentValue) -or $forecastedPercentValue -lt 1) {
+                    $validationError.Add("Row ${rowNumber}: ForecastedPercent must be a positive whole number for Budget alerts.")
+                    $rowIsValid = $false
+                }
+            }
+            elseif ($alertType -eq 'Anomaly' -and (
+                -not [string]::IsNullOrWhiteSpace($budgetAmountText) -or
+                -not [string]::IsNullOrWhiteSpace($budgetPercentText) -or
+                -not [string]::IsNullOrWhiteSpace($forecastedPercentText))) {
+                $validationError.Add("Row ${rowNumber}: BudgetAmount, BudgetPercent, and ForecastedPercent must be blank for Anomaly alerts.")
+                $rowIsValid = $false
+            }
+
+            # Reject competing requests for the same subscription and alert type before Azure is contacted.
+            if ($alertType -in @('Budget', 'Anomaly') -and
+                $subscriptionId -match '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$') {
+                $key = "$subscriptionId|$alertType"
+                if ($deploymentKey.Contains($key)) {
+                    $validationError.Add("Row ${rowNumber}: duplicates row $($deploymentKey[$key]) for SubscriptionId '$subscriptionId' and AlertType '$alertType'.")
+                    $rowIsValid = $false
+                }
+                else {
+                    $deploymentKey[$key] = $rowNumber
+                }
+            }
+
+            # Retain only fully valid rows; accumulated errors prevent all subsequent Azure calls.
+            if ($rowIsValid) {
+                $deploymentConfig.Add([pscustomobject]@{
+                        ActualPercent         = $budgetPercentValue
+                        BudgetAmount          = $budgetAmountValue
+                        CsvRowNumber          = $rowNumber
+                        EmailRecipient        = [string[]]$emailRecipient
+                        ForecastedPercent     = $forecastedPercentValue
+                        HasActualPercent      = ($alertType -eq 'Budget')
+                        HasForecastedPercent  = ($alertType -eq 'Budget')
+                        NotificationEmail     = $emailRecipient[0]
+                        RuleType              = if ($alertType -eq 'Budget') { 'BudgetAlert' } else { 'AnomalyAlert' }
+                        SubscriptionId        = $subscriptionId
+                        SubscriptionName      = $subscriptionName
+                    })
+            }
+
+            $rowNumber++
+        }
+
+        if ($validationError.Count -gt 0) {
+            throw "CSV validation failed:`n - $($validationError -join "`n - ")"
+        }
+
+        return @($deploymentConfig)
     }
 
     function Import-SubscriptionCostAlertModule {
@@ -220,6 +397,8 @@ $Helpers = {
             [ValidateSet('Succeeded', 'Failed', 'Skipped')]
             [string]$Status,
 
+            [int]$CsvRowNumber = 0,
+
             [AllowEmptyString()]
             [string]$Error = ''
         )
@@ -232,6 +411,7 @@ $Helpers = {
             RuleType          = $RuleType
             Status            = $Status
             Error             = $Error
+            CsvRowNumber      = if ($CsvRowNumber -gt 0) { $CsvRowNumber } else { $null }
         }
     }
 
@@ -247,7 +427,9 @@ $Helpers = {
             [string]$RuleType,
 
             [Parameter(Mandatory)]
-            [pscustomobject]$DeploymentConfig
+            [pscustomobject]$DeploymentConfig,
+
+            [int]$CsvRowNumber = 0
         )
 
         # Create the shared module parameters and add the rule-specific values.
@@ -266,6 +448,12 @@ $Helpers = {
             $childParameter.AlertType = 'Budget'
             $childParameter.BudgetAmount = $DeploymentConfig.BudgetAmount
             $childParameter.EmailRecipient = $DeploymentConfig.EmailRecipient
+            if ($DeploymentConfig.HasActualPercent) {
+                $childParameter.ActualPercent = $DeploymentConfig.ActualPercent
+            }
+            if ($DeploymentConfig.HasForecastedPercent) {
+                $childParameter.ForecastedPercent = $DeploymentConfig.ForecastedPercent
+            }
         }
 
         try {
@@ -275,7 +463,8 @@ $Helpers = {
             return New-DeploymentResult `
                 -Subscription $Subscription `
                 -RuleType $RuleType `
-                -Status 'Succeeded'
+                -Status 'Succeeded' `
+                -CsvRowNumber $CsvRowNumber
         }
         catch {
             # Record a child failure and allow the remaining rules and subscriptions to continue.
@@ -283,6 +472,7 @@ $Helpers = {
                 -Subscription $Subscription `
                 -RuleType $RuleType `
                 -Status 'Failed' `
+                -CsvRowNumber $CsvRowNumber `
                 -Error $_.Exception.Message
         }
     }
@@ -324,6 +514,30 @@ $Helpers = {
                 -Subscription $currentSubscription `
                 -RuleType 'BudgetAlert' `
                 -DeploymentConfig $DeploymentConfig)
+        }
+    }
+
+    function Invoke-CsvCostAlertDeployment {
+        # Deploy each validated CSV request independently so one remote failure does not stop later rows.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [object[]]$DeploymentConfig
+        )
+
+        # Convert CSV metadata into the subscription shape expected by the shared result formatter.
+        foreach ($currentDeploymentConfig in $DeploymentConfig) {
+            $subscription = [pscustomobject]@{
+                id    = $currentDeploymentConfig.SubscriptionId
+                name  = $currentDeploymentConfig.SubscriptionName
+                state = 'Specified'
+            }
+
+            Write-Output (Invoke-ChildDeployment `
+                -Subscription $subscription `
+                -RuleType $currentDeploymentConfig.RuleType `
+                -DeploymentConfig $currentDeploymentConfig `
+                -CsvRowNumber $currentDeploymentConfig.CsvRowNumber)
         }
     }
 }
