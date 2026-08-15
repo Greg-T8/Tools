@@ -11,6 +11,8 @@ $68.68
 Month-to-date cost
 ```
 
+<img src='.img/2026-08-15-13-51-50.png' width=400>
+
 The solution uses:
 
 **Azure Dashboard → Azure Workbook query component → Azure Resource Manager → Cost Management Query API → MCA Billing Profile**
