@@ -52,3 +52,6 @@ packages/
 # Miscellaneous
 *.orig
 ~$
+
+# Data folder
+data/
