@@ -185,6 +185,49 @@ $Helpers = {
             [string]$TenantId
         )
 
+        # Read the tenant directory metadata through ARM so the name is resolved from the tenant ID.
+        $tenantRestOutput = az rest `
+            --method get `
+            --url 'https://management.azure.com/tenants?api-version=2022-12-01' `
+            --only-show-errors `
+            --output json `
+            2>&1
+        if ($LASTEXITCODE -eq 0) {
+            try {
+                $tenantRestData = ($tenantRestOutput | Out-String | ConvertFrom-Json -ErrorAction Stop)
+                $tenantRestList = @($tenantRestData.value)
+                $tenant = $tenantRestList |
+                    Where-Object { $_.tenantId -ieq $TenantId } |
+                    Select-Object -First 1
+                if ($null -ne $tenant -and
+                    -not [string]::IsNullOrWhiteSpace($tenant.displayName)) {
+                    return $tenant.displayName.Trim()
+                }
+            }
+            catch {
+                # Continue to the Azure CLI metadata fallbacks when ARM data is unavailable.
+            }
+        }
+
+        # Read the active subscription's tenant display metadata when already signed in.
+        $accountOutput = az account show `
+            --query '{tenantId:tenantId,tenantDisplayName:tenantDisplayName}' `
+            --only-show-errors `
+            --output json `
+            2>&1
+        if ($LASTEXITCODE -eq 0) {
+            try {
+                $account = ($accountOutput | Out-String | ConvertFrom-Json -ErrorAction Stop)
+                if ($account.tenantId -ieq $TenantId -and
+                    -not [string]::IsNullOrWhiteSpace($account.tenantDisplayName)) {
+                    return $account.tenantDisplayName.Trim()
+                }
+            }
+            catch {
+                # Continue to the tenant-list fallback when account metadata is unavailable.
+            }
+        }
+
         # Query cached tenant metadata without triggering another interactive sign-in.
         $tenantOutput = az account tenant list `
             --only-show-errors `
@@ -225,6 +268,29 @@ $Helpers = {
                 return $tenantName.Trim()
             }
         }
+    }
+
+    function Test-AzureCliTenant {
+        # Determine whether Azure CLI is already authenticated to the requested tenant.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [string]$TenantId
+        )
+
+        # Query only the active tenant so a matching sign-in can be reused without prompting.
+        $currentTenantOutput = az account show `
+            --query tenantId `
+            --output tsv `
+            --only-show-errors `
+            2>&1
+        if ($LASTEXITCODE -ne 0) {
+            return $false
+        }
+
+        # Compare canonical tenant identifiers without changing the current Azure CLI context.
+        $currentTenantId = ($currentTenantOutput | Out-String).Trim()
+        return $currentTenantId -ieq $TenantId
     }
 
     function Connect-AzureCliTenant {
@@ -718,7 +784,8 @@ $Helpers = {
                 $tenantDeploymentConfig = @($tenantGroup.Group)
 
                 try {
-                    # Resolve and show the tenant target before the interactive sign-in prompt appears.
+                    # Reuse the current Azure CLI credentials when they already belong to this tenant.
+                    $currentTenantMatches = Test-AzureCliTenant -TenantId $tenantGroup.Name
                     $tenantName = Get-AzureCliTenantName -TenantId $tenantGroup.Name
                     $tenantDisplay = if ([string]::IsNullOrWhiteSpace($tenantName)) {
                         "'$($tenantGroup.Name)' (name unavailable)"
@@ -727,16 +794,28 @@ $Helpers = {
                         "'$($tenantGroup.Name) ($tenantName)'"
                     }
 
-                    Write-Host (
-                        "Azure sign-in required for tenant {0} and subscription '{1}' ({2})." -f `
-                            $tenantDisplay,
-                            $tenantDeploymentConfig[0].SubscriptionId,
-                            $tenantDeploymentConfig[0].SubscriptionName
-                    ) -ForegroundColor Cyan
+                    if ($currentTenantMatches) {
+                        # Report that the existing sign-in will be reused without prompting.
+                        Write-Host (
+                            "Azure CLI is already signed in to tenant {0}; reusing current credentials for subscription '{1}' ({2})." -f `
+                                $tenantDisplay,
+                                $tenantDeploymentConfig[0].SubscriptionId,
+                                $tenantDeploymentConfig[0].SubscriptionName
+                        ) -ForegroundColor Cyan
+                    }
+                    else {
+                        # Show the target before prompting for credentials for a different tenant.
+                        Write-Host (
+                            "Azure sign-in required for tenant {0} and subscription '{1}' ({2})." -f `
+                                $tenantDisplay,
+                                $tenantDeploymentConfig[0].SubscriptionId,
+                                $tenantDeploymentConfig[0].SubscriptionName
+                        ) -ForegroundColor Cyan
 
-                    Connect-AzureCliTenant `
-                        -TenantId $tenantGroup.Name `
-                        -SubscriptionId $tenantDeploymentConfig[0].SubscriptionId
+                        Connect-AzureCliTenant `
+                            -TenantId $tenantGroup.Name `
+                            -SubscriptionId $tenantDeploymentConfig[0].SubscriptionId
+                    }
                 }
                 catch {
                     # Emit an isolated failure for every row in a tenant that could not authenticate.
