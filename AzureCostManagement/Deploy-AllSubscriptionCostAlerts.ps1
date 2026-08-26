@@ -16,9 +16,11 @@ recipients. The optional NotificationEmail identifies the anomaly alert's
 responsible contact; when it is omitted, the first recipient is used.
 
 The Csv parameter set reads one Budget or Anomaly deployment per row. It
-validates every CSV row before contacting Azure, uses SubscriptionId as the
-target, and treats SubscriptionName as report-only metadata. The script emits
-one result object per rule deployment and continues after remote failures.
+validates every CSV row before contacting Azure, uses TenantID and
+SubscriptionId to authenticate and target each deployment, and treats
+SubscriptionName as report-only metadata. The script signs in once for each
+tenant group, restores the caller's Azure CLI context when it finishes, emits
+one result object per rule deployment, and continues after remote failures.
 
 .CONTEXT
 ALZ lab - FinOps cross-subscription cost alert configuration.
@@ -142,6 +144,181 @@ $Helpers = {
         }
     }
 
+    function Get-AzureCliContext {
+        # Return the active Azure CLI subscription and tenant needed for defensive restoration.
+        [CmdletBinding()]
+        param()
+
+        # Query the active Azure CLI context as structured JSON so restoration uses explicit identifiers.
+        $contextOutput = az account show `
+            --query '{id:id,tenantId:tenantId}' `
+            --output json `
+            --only-show-errors `
+            2>&1
+        if ($LASTEXITCODE -ne 0) {
+            throw 'Unable to determine the current Azure CLI subscription and tenant.'
+        }
+
+        # Parse and validate the context before using it to restore the caller's session.
+        try {
+            $context = ($contextOutput | Out-String | ConvertFrom-Json -ErrorAction Stop)
+        }
+        catch {
+            throw "Unable to parse the current Azure CLI context: $($_.Exception.Message)"
+        }
+        if ([string]::IsNullOrWhiteSpace($context.id) -or
+            [string]::IsNullOrWhiteSpace($context.tenantId)) {
+            throw 'Azure CLI did not return an active subscription and tenant.'
+        }
+
+        return [pscustomobject]@{
+            SubscriptionId = $context.id.Trim()
+            TenantId       = $context.tenantId.Trim()
+        }
+    }
+
+    function Get-AzureCliTenantName {
+        # Resolve a tenant display name from the tenants currently known to Azure CLI.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [string]$TenantId
+        )
+
+        # Query cached tenant metadata without triggering another interactive sign-in.
+        $tenantOutput = az account tenant list `
+            --only-show-errors `
+            --output json `
+            2>&1
+        if ($LASTEXITCODE -ne 0) {
+            return
+        }
+
+        # Parse the tenant list and return the matching Azure CLI tenant display name.
+        try {
+            $tenantData = ($tenantOutput | Out-String | ConvertFrom-Json -ErrorAction Stop)
+        }
+        catch {
+            return
+        }
+
+        $tenantList = if ($null -ne $tenantData.value) {
+            @($tenantData.value)
+        }
+        else {
+            @($tenantData)
+        }
+        $tenant = $tenantList |
+            Where-Object { $_.tenantId -ieq $TenantId } |
+            Select-Object -First 1
+
+        if ($null -ne $tenant) {
+            # Support the Azure CLI tenant property and the older displayName shape.
+            $tenantName = if (-not [string]::IsNullOrWhiteSpace($tenant.tenantDisplayName)) {
+                $tenant.tenantDisplayName
+            }
+            else {
+                $tenant.displayName
+            }
+
+            if (-not [string]::IsNullOrWhiteSpace($tenantName)) {
+                return $tenantName.Trim()
+            }
+        }
+    }
+
+    function Connect-AzureCliTenant {
+        # Authenticate Azure CLI to one CSV tenant and select a valid subscription in that tenant.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [string]$TenantId,
+
+            [Parameter(Mandatory)]
+            [string]$SubscriptionId
+        )
+
+        # Sign in once per tenant group so its subscriptions are available to the child module.
+        $null = az login `
+            --tenant $TenantId `
+            --subscription $SubscriptionId `
+            --only-show-errors `
+            --output none `
+            2>&1
+        if ($LASTEXITCODE -ne 0) {
+            throw "Unable to authenticate Azure CLI to TenantID '$TenantId' for subscription '$SubscriptionId'."
+        }
+    }
+
+    function Confirm-CsvTenantSubscription {
+        # Confirm that one CSV subscription is accessible from its declared resource tenant.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [string]$TenantId,
+
+            [Parameter(Mandatory)]
+            [string]$SubscriptionId
+        )
+
+        # Query the exact target without changing the active subscription selected for the tenant group.
+        $subscriptionOutput = az account show `
+            --subscription $SubscriptionId `
+            --query '{id:id,tenantId:tenantId}' `
+            --output json `
+            --only-show-errors `
+            2>&1
+        if ($LASTEXITCODE -ne 0) {
+            throw "Subscription '$SubscriptionId' is not accessible after authenticating to TenantID '$TenantId'."
+        }
+
+        # Reject stale IDs and cross-tenant CSV mappings before module deployment begins.
+        try {
+            $subscription = ($subscriptionOutput | Out-String | ConvertFrom-Json -ErrorAction Stop)
+        }
+        catch {
+            throw "Unable to parse Azure CLI subscription data for '$SubscriptionId': $($_.Exception.Message)"
+        }
+        if ($subscription.id -ine $SubscriptionId) {
+            throw "Azure CLI returned subscription '$($subscription.id)' instead of '$SubscriptionId'."
+        }
+        if ($subscription.tenantId -ine $TenantId) {
+            throw "Subscription '$SubscriptionId' belongs to TenantID '$($subscription.tenantId)', not '$TenantId'."
+        }
+    }
+
+    function Restore-AzureCliContext {
+        # Restore the Azure CLI subscription and tenant that were active before CSV tenant processing.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [pscustomobject]$Context
+        )
+
+        # Avoid a login when the caller's original context is already active.
+        try {
+            $currentContext = Get-AzureCliContext
+            if ($currentContext.SubscriptionId -eq $Context.SubscriptionId -and
+                $currentContext.TenantId -eq $Context.TenantId) {
+                return
+            }
+        }
+        catch {
+            Write-Warning 'Unable to inspect the current Azure CLI context before restoration.'
+        }
+
+        # Reauthenticate to the original tenant and subscription without deploying or modifying Azure resources.
+        $null = az login `
+            --tenant $Context.TenantId `
+            --subscription $Context.SubscriptionId `
+            --only-show-errors `
+            --output none `
+            2>&1
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Unable to restore Azure CLI subscription '$($Context.SubscriptionId)' in tenant '$($Context.TenantId)'."
+        }
+    }
+
     function Confirm-EmailRecipient {
         # Reject blank recipient or notification-owner values before subscription discovery.
         [CmdletBinding()]
@@ -253,6 +430,7 @@ $Helpers = {
         $requiredColumn = @(
             'EmailRecipient'
             'AlertType'
+            'TenantID'
             'SubscriptionId'
             'SubscriptionName'
             'BudgetAmount'
@@ -280,6 +458,7 @@ $Helpers = {
                     Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
             )
             $alertType = ([string]$row.AlertType).Trim()
+            $tenantId = ([string]$row.TenantID).Trim()
             $subscriptionId = ([string]$row.SubscriptionId).Trim()
             $subscriptionName = ([string]$row.SubscriptionName).Trim()
             $budgetAmountText = ([string]$row.BudgetAmount).Trim()
@@ -290,13 +469,17 @@ $Helpers = {
             $forecastedPercentValue = 0
             $rowIsValid = $true
 
-            # Require a non-empty recipient list, a supported alert type, and a canonical subscription identifier.
+            # Require a non-empty recipient list, a supported alert type, and canonical Azure scope identifiers.
             if ($emailRecipient.Count -eq 0) {
                 $validationError.Add("Row ${rowNumber}: EmailRecipient must contain at least one semicolon-delimited email address.")
                 $rowIsValid = $false
             }
             if ($alertType -notin @('Budget', 'Anomaly')) {
                 $validationError.Add("Row ${rowNumber}: AlertType must be Budget or Anomaly.")
+                $rowIsValid = $false
+            }
+            if ($tenantId -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$') {
+                $validationError.Add("Row ${rowNumber}: TenantID must be a GUID.")
                 $rowIsValid = $false
             }
             if ($subscriptionId -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$') {
@@ -352,6 +535,7 @@ $Helpers = {
                         HasForecastedPercent  = ($alertType -eq 'Budget')
                         NotificationEmail     = $emailRecipient[0]
                         RuleType              = if ($alertType -eq 'Budget') { 'BudgetAlert' } else { 'AnomalyAlert' }
+                        TenantId              = $tenantId
                         SubscriptionId        = $subscriptionId
                         SubscriptionName      = $subscriptionName
                     })
@@ -518,26 +702,107 @@ $Helpers = {
     }
 
     function Invoke-CsvCostAlertDeployment {
-        # Deploy each validated CSV request independently so one remote failure does not stop later rows.
+        # Deploy each tenant group independently so one tenant or remote failure does not stop later rows.
         [CmdletBinding()]
         param(
             [Parameter(Mandatory)]
             [object[]]$DeploymentConfig
         )
 
-        # Convert CSV metadata into the subscription shape expected by the shared result formatter.
-        foreach ($currentDeploymentConfig in $DeploymentConfig) {
-            $subscription = [pscustomobject]@{
-                id    = $currentDeploymentConfig.SubscriptionId
-                name  = $currentDeploymentConfig.SubscriptionName
-                state = 'Specified'
-            }
+        # Preserve the caller's active Azure CLI context before tenant-specific interactive sign-ins.
+        $originalContext = Get-AzureCliContext
 
-            Write-Output (Invoke-ChildDeployment `
-                -Subscription $subscription `
-                -RuleType $currentDeploymentConfig.RuleType `
-                -DeploymentConfig $currentDeploymentConfig `
-                -CsvRowNumber $currentDeploymentConfig.CsvRowNumber)
+        try {
+            # Authenticate once per tenant, then process every requested subscription in that tenant.
+            foreach ($tenantGroup in @($DeploymentConfig | Group-Object -Property TenantId)) {
+                $tenantDeploymentConfig = @($tenantGroup.Group)
+
+                try {
+                    # Resolve and show the tenant target before the interactive sign-in prompt appears.
+                    $tenantName = Get-AzureCliTenantName -TenantId $tenantGroup.Name
+                    $tenantDisplay = if ([string]::IsNullOrWhiteSpace($tenantName)) {
+                        "'$($tenantGroup.Name)' (name unavailable)"
+                    }
+                    else {
+                        "'$($tenantGroup.Name) ($tenantName)'"
+                    }
+
+                    Write-Host (
+                        "Azure sign-in required for tenant {0} and subscription '{1}' ({2})." -f `
+                            $tenantDisplay,
+                            $tenantDeploymentConfig[0].SubscriptionId,
+                            $tenantDeploymentConfig[0].SubscriptionName
+                    ) -ForegroundColor Cyan
+
+                    Connect-AzureCliTenant `
+                        -TenantId $tenantGroup.Name `
+                        -SubscriptionId $tenantDeploymentConfig[0].SubscriptionId
+                }
+                catch {
+                    # Emit an isolated failure for every row in a tenant that could not authenticate.
+                    foreach ($currentDeploymentConfig in $tenantDeploymentConfig) {
+                        $subscription = [pscustomobject]@{
+                            id    = $currentDeploymentConfig.SubscriptionId
+                            name  = $currentDeploymentConfig.SubscriptionName
+                            state = 'Specified'
+                        }
+
+                        Write-Output (New-DeploymentResult `
+                            -Subscription $subscription `
+                            -RuleType $currentDeploymentConfig.RuleType `
+                            -Status 'Failed' `
+                            -CsvRowNumber $currentDeploymentConfig.CsvRowNumber `
+                            -Error $_.Exception.Message)
+                    }
+                    continue
+                }
+
+                # Validate each subscription under its declared tenant before invoking the alert module.
+                $subscriptionValidationError = @{}
+                foreach ($currentDeploymentConfig in $tenantDeploymentConfig) {
+                    if (-not $subscriptionValidationError.ContainsKey($currentDeploymentConfig.SubscriptionId)) {
+                        try {
+                            Confirm-CsvTenantSubscription `
+                                -TenantId $currentDeploymentConfig.TenantId `
+                                -SubscriptionId $currentDeploymentConfig.SubscriptionId
+                            $subscriptionValidationError[$currentDeploymentConfig.SubscriptionId] = ''
+                        }
+                        catch {
+                            $subscriptionValidationError[$currentDeploymentConfig.SubscriptionId] = $_.Exception.Message
+                        }
+                    }
+                }
+
+                # Convert verified CSV metadata into the subscription shape expected by the shared result formatter.
+                foreach ($currentDeploymentConfig in $tenantDeploymentConfig) {
+                    $subscription = [pscustomobject]@{
+                        id    = $currentDeploymentConfig.SubscriptionId
+                        name  = $currentDeploymentConfig.SubscriptionName
+                        state = 'Specified'
+                    }
+                    $validationError = $subscriptionValidationError[$currentDeploymentConfig.SubscriptionId]
+
+                    if (-not [string]::IsNullOrWhiteSpace($validationError)) {
+                        Write-Output (New-DeploymentResult `
+                            -Subscription $subscription `
+                            -RuleType $currentDeploymentConfig.RuleType `
+                            -Status 'Failed' `
+                            -CsvRowNumber $currentDeploymentConfig.CsvRowNumber `
+                            -Error $validationError)
+                        continue
+                    }
+
+                    Write-Output (Invoke-ChildDeployment `
+                        -Subscription $subscription `
+                        -RuleType $currentDeploymentConfig.RuleType `
+                        -DeploymentConfig $currentDeploymentConfig `
+                        -CsvRowNumber $currentDeploymentConfig.CsvRowNumber)
+                }
+            }
+        }
+        finally {
+            # Restore the caller's original Azure CLI context after all CSV tenant groups complete.
+            Restore-AzureCliContext -Context $originalContext
         }
     }
 }

@@ -1985,14 +1985,22 @@ function Invoke-SubscriptionCostAlertNewBudgetSubscriptionDeployment {
 
             if ($WhatIfPreference) {
                 Write-Host "Previewing budget '$($DeploymentConfig.BudgetName)' in subscription '$($DeploymentConfig.SubscriptionId) - $($DeploymentConfig.SubscriptionDisplayName)'."
-                $null = & az deployment sub what-if @deploymentArgument
+                $deploymentOutput = & az deployment sub what-if @deploymentArgument 2>&1
             }
             else {
                 Write-Host "Deploying budget '$($DeploymentConfig.BudgetName)' to subscription '$($DeploymentConfig.SubscriptionId) - $($DeploymentConfig.SubscriptionDisplayName)'."
-                $null = & az deployment sub create @deploymentArgument
+                $deploymentOutput = & az deployment sub create @deploymentArgument 2>&1
             }
 
             if ($LASTEXITCODE -ne 0) {
+                # Convert ARM authorization failures into concise errors for the parent result handler.
+                $deploymentMessage = ($deploymentOutput | Out-String).Trim()
+                if ($deploymentMessage -match 'AuthorizationFailed' -and
+                    $deploymentMessage -match 'Microsoft.Resources/deployments/whatIf/action') {
+                    throw "Azure What-If authorization failed for subscription '$($DeploymentConfig.SubscriptionId)'. The signed-in identity lacks Microsoft.Resources/deployments/whatIf/action permission at this subscription scope."
+                }
+
+                Write-Verbose "Azure CLI deployment details: $deploymentMessage"
                 throw "Azure deployment for budget '$($DeploymentConfig.BudgetName)' failed."
             }
         }

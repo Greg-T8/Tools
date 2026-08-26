@@ -24,6 +24,40 @@ Describe 'Deploy-AllSubscriptionCostAlerts CSV mode' {
     BeforeAll {
         # Replace the generated module with an in-process recorder for routing tests.
         $global:SubscriptionCostAlertDeploymentCall = [System.Collections.Generic.List[object]]::new()
+        $global:AzureCliCommand = [System.Collections.Generic.List[object]]::new()
+
+        function global:az {
+            # Simulate Azure CLI tenant authentication and subscription lookups without contacting Azure.
+            [CmdletBinding()]
+            param(
+                [Parameter(ValueFromRemainingArguments)]
+                [string[]]$ArgumentList
+            )
+
+            $global:AzureCliCommand.Add([pscustomobject]@{
+                    Command   = $ArgumentList[0]
+                    Arguments = @($ArgumentList)
+                })
+            $global:LASTEXITCODE = 0
+
+            # Return the original context or a tenant-matched target subscription lookup.
+            if ($ArgumentList[0] -eq 'account' -and $ArgumentList[1] -eq 'show') {
+                $subscriptionIndex = [array]::IndexOf($ArgumentList, '--subscription')
+                if ($subscriptionIndex -lt 0) {
+                    return '{"id":"cccccccc-cccc-cccc-cccc-cccccccccccc","tenantId":"cccccccc-cccc-cccc-cccc-cccccccccccc"}'
+                }
+
+                $subscriptionId = $ArgumentList[$subscriptionIndex + 1]
+                $tenantId = if ($subscriptionId -eq '11111111-1111-1111-1111-111111111111') {
+                    'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+                }
+                else {
+                    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+                }
+                return "{`"id`":`"$subscriptionId`",`"tenantId`":`"$tenantId`"}"
+            }
+        }
+
         Remove-Module -Name SubscriptionCostAlert -Force -ErrorAction SilentlyContinue
         New-Module -Name SubscriptionCostAlert -ScriptBlock {
             function New-SubscriptionCostAlert {
@@ -84,11 +118,14 @@ Describe 'Deploy-AllSubscriptionCostAlerts CSV mode' {
         )
         . ($helpersAssignment[0].Right.Expression.ScriptBlock.GetScriptBlock())
         $global:SubscriptionCostAlertDeploymentCall.Clear()
+        $global:AzureCliCommand.Clear()
     }
 
     AfterAll {
         # Remove the temporary module and state used only by this test file.
         Remove-Module -Name SubscriptionCostAlert -Force -ErrorAction SilentlyContinue
+        Remove-Item -Path Function:\global:az -ErrorAction SilentlyContinue
+        Remove-Variable -Name AzureCliCommand -Scope Global -ErrorAction SilentlyContinue
         Remove-Variable -Name SubscriptionCostAlertDeploymentCall -Scope Global -ErrorAction SilentlyContinue
     }
 
@@ -115,9 +152,9 @@ Describe 'Deploy-AllSubscriptionCostAlerts CSV mode' {
         # Create a representative Budget and Anomaly CSV request.
         $csvPath = Join-Path -Path $TestDrive -ChildPath 'valid-alerts.csv'
         @'
-EmailRecipient,AlertType,SubscriptionId,SubscriptionName,BudgetAmount,BudgetPercent,ForecastedPercent
-finops@contoso.com;owner@contoso.com,Budget,00000000-0000-0000-0000-000000000000,Engineering,1000,120,90
-finops@contoso.com,Anomaly,11111111-1111-1111-1111-111111111111,Shared Services,,,
+EmailRecipient,AlertType,TenantID,SubscriptionId,SubscriptionName,BudgetAmount,BudgetPercent,ForecastedPercent
+finops@contoso.com;owner@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,00000000-0000-0000-0000-000000000000,Engineering,1000,120,90
+finops@contoso.com,Anomaly,bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb,11111111-1111-1111-1111-111111111111,Shared Services,,,
 '@ | Set-Content -LiteralPath $csvPath -NoNewline
 
         # Validate the full file without invoking Azure CLI or the child module.
@@ -128,6 +165,7 @@ finops@contoso.com,Anomaly,11111111-1111-1111-1111-111111111111,Shared Services,
         $deploymentConfig[0].ActualPercent | Should -Be 120
         $deploymentConfig[0].ForecastedPercent | Should -Be 90
         $deploymentConfig[0].RuleType | Should -Be 'BudgetAlert'
+        $deploymentConfig[0].TenantId | Should -Be 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
         $deploymentConfig[1].SubscriptionName | Should -Be 'Shared Services'
         $deploymentConfig[1].RuleType | Should -Be 'AnomalyAlert'
         $global:SubscriptionCostAlertDeploymentCall.Count | Should -Be 0
@@ -137,13 +175,13 @@ finops@contoso.com,Anomaly,11111111-1111-1111-1111-111111111111,Shared Services,
         # Verify the new required header and Anomaly-specific blank-cell contract.
         $missingHeaderPath = Join-Path -Path $TestDrive -ChildPath 'missing-budget-percent.csv'
         @'
-EmailRecipient,AlertType,SubscriptionId,SubscriptionName,BudgetAmount,ForecastedPercent
-finops@contoso.com,Budget,00000000-0000-0000-0000-000000000000,Engineering,1000,90
+EmailRecipient,AlertType,TenantID,SubscriptionId,SubscriptionName,BudgetAmount,ForecastedPercent
+finops@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,00000000-0000-0000-0000-000000000000,Engineering,1000,90
 '@ | Set-Content -LiteralPath $missingHeaderPath -NoNewline
         $anomalyValuePath = Join-Path -Path $TestDrive -ChildPath 'anomaly-budget-percent.csv'
         @'
-EmailRecipient,AlertType,SubscriptionId,SubscriptionName,BudgetAmount,BudgetPercent,ForecastedPercent
-finops@contoso.com,Anomaly,11111111-1111-1111-1111-111111111111,Shared Services,,120,
+EmailRecipient,AlertType,TenantID,SubscriptionId,SubscriptionName,BudgetAmount,BudgetPercent,ForecastedPercent
+finops@contoso.com,Anomaly,bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb,11111111-1111-1111-1111-111111111111,Shared Services,,120,
 '@ | Set-Content -LiteralPath $anomalyValuePath -NoNewline
 
         # Reject each violation before the child module is eligible for invocation.
@@ -154,15 +192,30 @@ finops@contoso.com,Anomaly,11111111-1111-1111-1111-111111111111,Shared Services,
         $global:SubscriptionCostAlertDeploymentCall.Count | Should -Be 0
     }
 
+    It 'requires a valid TenantID before contacting Azure' {
+        # Create one row without a valid resource-tenant identifier.
+        $csvPath = Join-Path -Path $TestDrive -ChildPath 'invalid-tenant.csv'
+        @'
+EmailRecipient,AlertType,TenantID,SubscriptionId,SubscriptionName,BudgetAmount,BudgetPercent,ForecastedPercent
+finops@contoso.com,Budget,not-a-guid,00000000-0000-0000-0000-000000000000,Engineering,1000,120,90
+'@ | Set-Content -LiteralPath $csvPath -NoNewline
+
+        # Reject the malformed tenant before the module recorder or Azure CLI can run.
+        { Import-CsvDeploymentConfig -Path $csvPath } |
+            Should -Throw '*TenantID must be a GUID*'
+        $global:SubscriptionCostAlertDeploymentCall.Count | Should -Be 0
+        $global:AzureCliCommand.Count | Should -Be 0
+    }
+
     It 'rejects malformed rows and duplicate subscription-alert combinations before deployment' {
         # Create invalid Budget, Anomaly, and duplicate rows to verify complete preflight validation.
         $csvPath = Join-Path -Path $TestDrive -ChildPath 'invalid-alerts.csv'
         @'
-EmailRecipient,AlertType,SubscriptionId,SubscriptionName,BudgetAmount,BudgetPercent,ForecastedPercent
-,Budget,not-a-guid,Engineering,0,0,0
-finops@contoso.com,Anomaly,11111111-1111-1111-1111-111111111111,Shared Services,1000,120,90
-finops@contoso.com,Budget,22222222-2222-2222-2222-222222222222,Operations,1000,120,90
-owner@contoso.com,Budget,22222222-2222-2222-2222-222222222222,Operations,2000,100,80
+EmailRecipient,AlertType,TenantID,SubscriptionId,SubscriptionName,BudgetAmount,BudgetPercent,ForecastedPercent
+,Budget,not-a-guid,not-a-guid,Engineering,0,0,0
+finops@contoso.com,Anomaly,bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb,11111111-1111-1111-1111-111111111111,Shared Services,1000,120,90
+finops@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,22222222-2222-2222-2222-222222222222,Operations,1000,120,90
+owner@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,22222222-2222-2222-2222-222222222222,Operations,2000,100,80
 '@ | Set-Content -LiteralPath $csvPath -NoNewline
 
         # Confirm all malformed input is rejected before the module recorder sees any call.
@@ -176,10 +229,10 @@ owner@contoso.com,Budget,22222222-2222-2222-2222-222222222222,Operations,2000,10
         # Create one successful Budget row, one failed Budget row, and one later Anomaly row.
         $csvPath = Join-Path -Path $TestDrive -ChildPath 'routing-alerts.csv'
         @'
-EmailRecipient,AlertType,SubscriptionId,SubscriptionName,BudgetAmount,BudgetPercent,ForecastedPercent
-finops@contoso.com;owner@contoso.com,Budget,00000000-0000-0000-0000-000000000000,Engineering,1000,120,90
-finops@contoso.com,Budget,22222222-2222-2222-2222-222222222222,Operations,2000,100,80
-finops@contoso.com,Anomaly,11111111-1111-1111-1111-111111111111,Shared Services,,,
+EmailRecipient,AlertType,TenantID,SubscriptionId,SubscriptionName,BudgetAmount,BudgetPercent,ForecastedPercent
+finops@contoso.com;owner@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,00000000-0000-0000-0000-000000000000,Engineering,1000,120,90
+finops@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,22222222-2222-2222-2222-222222222222,Operations,2000,100,80
+finops@contoso.com,Anomaly,bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb,11111111-1111-1111-1111-111111111111,Shared Services,,,
 '@ | Set-Content -LiteralPath $csvPath -NoNewline
 
         # Route each valid configuration through the module recorder with WhatIf propagation.
@@ -199,5 +252,9 @@ finops@contoso.com,Anomaly,11111111-1111-1111-1111-111111111111,Shared Services,
         $global:SubscriptionCostAlertDeploymentCall[2].HasForecastedPercent | Should -BeFalse
         $global:SubscriptionCostAlertDeploymentCall[2].NotificationEmail | Should -Be 'finops@contoso.com'
         $global:SubscriptionCostAlertDeploymentCall[0].WhatIf | Should -BeTrue
+        $tenantLogin = @($global:AzureCliCommand | Where-Object { $_.Command -eq 'login' })
+        $tenantLogin.Count | Should -Be 2
+        $tenantLogin[0].Arguments | Should -Contain 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+        $tenantLogin[1].Arguments | Should -Contain 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
     }
 }
