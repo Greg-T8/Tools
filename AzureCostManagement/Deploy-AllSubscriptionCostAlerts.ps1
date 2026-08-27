@@ -15,12 +15,15 @@ standard alert type. One or more email addresses are used for all alert
 recipients. The optional NotificationEmail identifies the anomaly alert's
 responsible contact; when it is omitted, the first recipient is used.
 
-The Csv parameter set reads one Budget or Anomaly deployment per row. It
-validates every CSV row before contacting Azure, uses TenantID and
-SubscriptionId to authenticate and target each deployment, and treats
-SubscriptionName as report-only metadata. The script signs in once for each
-tenant group, restores the caller's Azure CLI context when it finishes, emits
-one result object per rule deployment, and continues after remote failures.
+The Csv parameter set reads one Budget or Anomaly deployment per row. Budget
+rows optionally accept AlertName, defaulting to the subscription-derived
+budget name when blank. They support one BudgetAmount plus up to five
+BudgetPercent (Actual) and five ForecastedPercent threshold columns. It validates every CSV row before
+contacting Azure, uses TenantID and SubscriptionId to authenticate and target
+each deployment, and treats SubscriptionName as report-only metadata. The
+script signs in once for each tenant group, leaves the final Azure CLI tenant
+context selected, emits one result object per rule deployment, and continues
+after remote failures.
 
 .CONTEXT
 ALZ lab - FinOps cross-subscription cost alert configuration.
@@ -353,38 +356,6 @@ $Helpers = {
         }
     }
 
-    function Restore-AzureCliContext {
-        # Restore the Azure CLI subscription and tenant that were active before CSV tenant processing.
-        [CmdletBinding()]
-        param(
-            [Parameter(Mandatory)]
-            [pscustomobject]$Context
-        )
-
-        # Avoid a login when the caller's original context is already active.
-        try {
-            $currentContext = Get-AzureCliContext
-            if ($currentContext.SubscriptionId -eq $Context.SubscriptionId -and
-                $currentContext.TenantId -eq $Context.TenantId) {
-                return
-            }
-        }
-        catch {
-            Write-Warning 'Unable to inspect the current Azure CLI context before restoration.'
-        }
-
-        # Reauthenticate to the original tenant and subscription without deploying or modifying Azure resources.
-        $null = az login `
-            --tenant $Context.TenantId `
-            --subscription $Context.SubscriptionId `
-            --only-show-errors `
-            --output none `
-            2>&1
-        if ($LASTEXITCODE -ne 0) {
-            Write-Warning "Unable to restore Azure CLI subscription '$($Context.SubscriptionId)' in tenant '$($Context.TenantId)'."
-        }
-    }
-
     function Confirm-EmailRecipient {
         # Reject blank recipient or notification-owner values before subscription discovery.
         [CmdletBinding()]
@@ -455,11 +426,12 @@ $Helpers = {
 
         # Return the shared values required by every module invocation.
         return [pscustomobject]@{
-            ActualPercent         = 0
+            ActualPercent         = @()
+            AlertName             = ''
             BudgetAmount          = $BudgetAmount
             CsvRowNumber          = 0
             EmailRecipient        = [string[]]$EmailRecipient
-            ForecastedPercent     = 0
+            ForecastedPercent     = @()
             HasActualPercent      = $false
             HasForecastedPercent  = $false
             NotificationEmail     = $effectiveNotificationEmail
@@ -500,12 +472,28 @@ $Helpers = {
             'SubscriptionId'
             'SubscriptionName'
             'BudgetAmount'
-            'BudgetPercent'
-            'ForecastedPercent'
         )
         $missingColumn = @($requiredColumn | Where-Object { $_ -notin $headerName })
         if ($missingColumn.Count -gt 0) {
             throw "CSV file '$Path' is missing required column(s): $($missingColumn -join ', ')."
+        }
+        $actualColumn = @($headerName | Where-Object { $_ -match '^BudgetPercent(?:[1-5])?$' })
+        $forecastedColumn = @($headerName | Where-Object { $_ -match '^ForecastedPercent(?:[1-5])?$' })
+        if ($actualColumn.Count -eq 0) {
+            throw "CSV file '$Path' is missing required column(s): BudgetPercent or BudgetPercent1-BudgetPercent5."
+        }
+        if ($forecastedColumn.Count -eq 0) {
+            throw "CSV file '$Path' is missing required column(s): ForecastedPercent or ForecastedPercent1-ForecastedPercent5."
+        }
+        $unsupportedThresholdColumn = @(
+            $headerName |
+                Where-Object {
+                    $_ -match '^(BudgetPercent|ForecastedPercent)(\d+)$' -and
+                    [int]$Matches[2] -gt 5
+                }
+        )
+        if ($unsupportedThresholdColumn.Count -gt 0) {
+            throw "CSV file '$Path' contains unsupported threshold column(s): $($unsupportedThresholdColumn -join ', '). Maximum supported suffix is 5."
         }
         if ($csvRow.Count -eq 0) {
             throw "CSV file '$Path' must contain at least one deployment row."
@@ -527,12 +515,11 @@ $Helpers = {
             $tenantId = ([string]$row.TenantID).Trim()
             $subscriptionId = ([string]$row.SubscriptionId).Trim()
             $subscriptionName = ([string]$row.SubscriptionName).Trim()
+            $alertName = ([string]$row.AlertName).Trim()
             $budgetAmountText = ([string]$row.BudgetAmount).Trim()
-            $budgetPercentText = ([string]$row.BudgetPercent).Trim()
-            $forecastedPercentText = ([string]$row.ForecastedPercent).Trim()
             $budgetAmountValue = 0
-            $budgetPercentValue = 0
-            $forecastedPercentValue = 0
+            $actualPercentValue = [System.Collections.Generic.List[int]]::new()
+            $forecastedPercentValue = [System.Collections.Generic.List[int]]::new()
             $rowIsValid = $true
 
             # Require a non-empty recipient list, a supported alert type, and canonical Azure scope identifiers.
@@ -553,26 +540,113 @@ $Helpers = {
                 $rowIsValid = $false
             }
 
+            # Read threshold columns in positional order while accepting both legacy and numbered first-column names.
+            $actualThresholdText = [System.Collections.Generic.List[string]]::new()
+            $forecastedThresholdText = [System.Collections.Generic.List[string]]::new()
+            for ($thresholdIndex = 1; $thresholdIndex -le 5; $thresholdIndex++) {
+                $actualColumnName = if ($thresholdIndex -eq 1) { 'BudgetPercent' } else { "BudgetPercent$thresholdIndex" }
+                $actualAliasName = if ($thresholdIndex -eq 1) { 'BudgetPercent1' } else { $null }
+                $forecastedColumnName = if ($thresholdIndex -eq 1) { 'ForecastedPercent' } else { "ForecastedPercent$thresholdIndex" }
+                $forecastedAliasName = if ($thresholdIndex -eq 1) { 'ForecastedPercent1' } else { $null }
+                $actualText = ([string]$row.PSObject.Properties[$actualColumnName].Value).Trim()
+                $actualAliasText = if ($null -ne $actualAliasName) {
+                    ([string]$row.PSObject.Properties[$actualAliasName].Value).Trim()
+                }
+                else {
+                    ''
+                }
+                $forecastedText = ([string]$row.PSObject.Properties[$forecastedColumnName].Value).Trim()
+                $forecastedAliasText = if ($null -ne $forecastedAliasName) {
+                    ([string]$row.PSObject.Properties[$forecastedAliasName].Value).Trim()
+                }
+                else {
+                    ''
+                }
+
+                if (-not [string]::IsNullOrWhiteSpace($actualText) -and
+                    -not [string]::IsNullOrWhiteSpace($actualAliasText) -and
+                    $actualText -ne $actualAliasText) {
+                    $validationError.Add("Row ${rowNumber}: BudgetPercent and BudgetPercent1 contain different values; supply only one first Actual threshold value.")
+                    $rowIsValid = $false
+                }
+                if (-not [string]::IsNullOrWhiteSpace($forecastedText) -and
+                    -not [string]::IsNullOrWhiteSpace($forecastedAliasText) -and
+                    $forecastedText -ne $forecastedAliasText) {
+                    $validationError.Add("Row ${rowNumber}: ForecastedPercent and ForecastedPercent1 contain different values; supply only one first Forecasted threshold value.")
+                    $rowIsValid = $false
+                }
+
+                $actualThresholdValue = if (-not [string]::IsNullOrWhiteSpace($actualText)) {
+                    $actualText
+                }
+                else {
+                    $actualAliasText
+                }
+                $forecastedThresholdValue = if (-not [string]::IsNullOrWhiteSpace($forecastedText)) {
+                    $forecastedText
+                }
+                else {
+                    $forecastedAliasText
+                }
+                $actualThresholdText.Add($actualThresholdValue)
+                $forecastedThresholdText.Add($forecastedThresholdValue)
+            }
+
             # Apply alert-type-specific column requirements without interpreting SubscriptionName as an Azure lookup key.
             if ($alertType -eq 'Budget') {
                 if (-not [int]::TryParse($budgetAmountText, [ref]$budgetAmountValue) -or $budgetAmountValue -lt 1) {
                     $validationError.Add("Row ${rowNumber}: BudgetAmount must be a positive whole number for Budget alerts.")
                     $rowIsValid = $false
                 }
-                if (-not [int]::TryParse($budgetPercentText, [ref]$budgetPercentValue) -or $budgetPercentValue -lt 1) {
-                    $validationError.Add("Row ${rowNumber}: BudgetPercent must be a positive whole number for Budget alerts.")
+                foreach ($thresholdText in $actualThresholdText) {
+                    if ([string]::IsNullOrWhiteSpace($thresholdText)) {
+                        continue
+                    }
+                    $thresholdValue = 0
+                    if (-not [int]::TryParse($thresholdText, [ref]$thresholdValue) -or $thresholdValue -lt 1) {
+                        $validationError.Add("Row ${rowNumber}: Actual threshold values must be positive whole numbers for Budget alerts.")
+                        $rowIsValid = $false
+                    }
+                    else {
+                        $actualPercentValue.Add($thresholdValue)
+                    }
+                }
+                foreach ($thresholdText in $forecastedThresholdText) {
+                    if ([string]::IsNullOrWhiteSpace($thresholdText)) {
+                        continue
+                    }
+                    $thresholdValue = 0
+                    if (-not [int]::TryParse($thresholdText, [ref]$thresholdValue) -or $thresholdValue -lt 1) {
+                        $validationError.Add("Row ${rowNumber}: Forecasted threshold values must be positive whole numbers for Budget alerts.")
+                        $rowIsValid = $false
+                    }
+                    else {
+                        $forecastedPercentValue.Add($thresholdValue)
+                    }
+                }
+                if ($actualPercentValue.Count -eq 0) {
+                    $validationError.Add("Row ${rowNumber}: at least one Actual threshold is required for Budget alerts.")
                     $rowIsValid = $false
                 }
-                if (-not [int]::TryParse($forecastedPercentText, [ref]$forecastedPercentValue) -or $forecastedPercentValue -lt 1) {
-                    $validationError.Add("Row ${rowNumber}: ForecastedPercent must be a positive whole number for Budget alerts.")
+                if ($forecastedPercentValue.Count -eq 0) {
+                    $validationError.Add("Row ${rowNumber}: at least one Forecasted threshold is required for Budget alerts.")
+                    $rowIsValid = $false
+                }
+                if (@($actualPercentValue | Select-Object -Unique).Count -ne $actualPercentValue.Count) {
+                    $validationError.Add("Row ${rowNumber}: Actual threshold values must be unique within one Budget row.")
+                    $rowIsValid = $false
+                }
+                if (@($forecastedPercentValue | Select-Object -Unique).Count -ne $forecastedPercentValue.Count) {
+                    $validationError.Add("Row ${rowNumber}: Forecasted threshold values must be unique within one Budget row.")
                     $rowIsValid = $false
                 }
             }
             elseif ($alertType -eq 'Anomaly' -and (
+                -not [string]::IsNullOrWhiteSpace($alertName) -or
                 -not [string]::IsNullOrWhiteSpace($budgetAmountText) -or
-                -not [string]::IsNullOrWhiteSpace($budgetPercentText) -or
-                -not [string]::IsNullOrWhiteSpace($forecastedPercentText))) {
-                $validationError.Add("Row ${rowNumber}: BudgetAmount, BudgetPercent, and ForecastedPercent must be blank for Anomaly alerts.")
+                @($actualThresholdText | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count -gt 0 -or
+                @($forecastedThresholdText | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count -gt 0)) {
+                $validationError.Add("Row ${rowNumber}: AlertName, BudgetAmount, and all Actual/Forecasted threshold columns must be blank for Anomaly alerts.")
                 $rowIsValid = $false
             }
 
@@ -592,11 +666,12 @@ $Helpers = {
             # Retain only fully valid rows; accumulated errors prevent all subsequent Azure calls.
             if ($rowIsValid) {
                 $deploymentConfig.Add([pscustomobject]@{
-                        ActualPercent         = $budgetPercentValue
+                        ActualPercent         = [int[]]$actualPercentValue.ToArray()
+                        AlertName             = $alertName
                         BudgetAmount          = $budgetAmountValue
                         CsvRowNumber          = $rowNumber
                         EmailRecipient        = [string[]]$emailRecipient
-                        ForecastedPercent     = $forecastedPercentValue
+                        ForecastedPercent     = [int[]]$forecastedPercentValue.ToArray()
                         HasActualPercent      = ($alertType -eq 'Budget')
                         HasForecastedPercent  = ($alertType -eq 'Budget')
                         NotificationEmail     = $emailRecipient[0]
@@ -696,6 +771,9 @@ $Helpers = {
         }
         else {
             $childParameter.AlertType = 'Budget'
+            if (-not [string]::IsNullOrWhiteSpace($DeploymentConfig.AlertName)) {
+                $childParameter.BudgetName = $DeploymentConfig.AlertName
+            }
             $childParameter.BudgetAmount = $DeploymentConfig.BudgetAmount
             $childParameter.EmailRecipient = $DeploymentConfig.EmailRecipient
             if ($DeploymentConfig.HasActualPercent) {
@@ -774,9 +852,6 @@ $Helpers = {
             [Parameter(Mandatory)]
             [object[]]$DeploymentConfig
         )
-
-        # Preserve the caller's active Azure CLI context before tenant-specific interactive sign-ins.
-        $originalContext = Get-AzureCliContext
 
         try {
             # Authenticate once per tenant, then process every requested subscription in that tenant.
@@ -880,8 +955,7 @@ $Helpers = {
             }
         }
         finally {
-            # Restore the caller's original Azure CLI context after all CSV tenant groups complete.
-            Restore-AzureCliContext -Context $originalContext
+            # Intentionally leave the Azure CLI context on the final processed tenant.
         }
     }
 }

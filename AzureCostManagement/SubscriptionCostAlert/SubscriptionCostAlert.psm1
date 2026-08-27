@@ -34,10 +34,11 @@ function New-SubscriptionCostAlert {
 
     .DESCRIPTION
     Creates either a Budget or Anomaly alert while enforcing mutually exclusive
-    type-specific parameters. BudgetAmount is required for Budget alerts. An
-    optional Budget-only ActualPercent and ForecastedPercent values override
-    the standard actual-spend and forecast notification thresholds. The anomaly
-    notification owner defaults to the first EmailRecipient value.
+    type-specific parameters. BudgetAmount is required for Budget alerts. The
+    Budget-only BudgetName selects the Azure budget name and defaults to the
+    subscription-derived name when blank. ActualPercent and ForecastedPercent
+    arrays configure up to five notifications of each threshold type. The
+    anomaly notification owner defaults to the first EmailRecipient value.
     #>
     [CmdletBinding(DefaultParameterSetName = 'Anomaly', SupportsShouldProcess = $true)]
     param(
@@ -58,12 +59,16 @@ function New-SubscriptionCostAlert {
         [int]$BudgetAmount,
 
         [Parameter(ParameterSetName = 'Budget')]
-        [ValidateRange(1, [int]::MaxValue)]
-        [int]$ActualPercent,
+        [AllowEmptyString()]
+        [string]$BudgetName = '',
 
         [Parameter(ParameterSetName = 'Budget')]
         [ValidateRange(1, [int]::MaxValue)]
-        [int]$ForecastedPercent,
+        [int[]]$ActualPercent,
+
+        [Parameter(ParameterSetName = 'Budget')]
+        [ValidateRange(1, [int]::MaxValue)]
+        [int[]]$ForecastedPercent,
 
         [Parameter(ParameterSetName = 'Anomaly')]
         [AllowEmptyString()]
@@ -102,6 +107,7 @@ function New-SubscriptionCostAlert {
             Confirm-SubscriptionCostAlertNewBudgetEmailRecipient -EmailRecipient $EmailRecipient
             $deploymentConfig = New-SubscriptionCostAlertNewBudgetDeploymentConfig `
                 -ActualPercent $ActualPercent `
+                -BudgetName $BudgetName `
                 -HasActualPercent ($PSBoundParameters.ContainsKey('ActualPercent')) `
                 -ForecastedPercent $ForecastedPercent `
                 -HasForecastedPercent ($PSBoundParameters.ContainsKey('ForecastedPercent'))
@@ -124,7 +130,7 @@ function New-SubscriptionCostAlert {
         $PSBoundParameters.ContainsKey('ActualPercent') -or
         $PSBoundParameters.ContainsKey('ForecastedPercent') -or
         $PSCmdlet.ParameterSetName -eq 'Budget') {
-        throw 'BudgetAmount, ActualPercent, and ForecastedPercent are valid only when AlertType is Budget.'
+        throw 'BudgetName, BudgetAmount, ActualPercent, and ForecastedPercent are valid only when AlertType is Budget.'
     }
     if ([string]::IsNullOrWhiteSpace($NotificationEmail)) {
         $NotificationEmail = $EmailRecipient[0]
@@ -234,8 +240,8 @@ function Set-SubscriptionCostAlert {
 
     .DESCRIPTION
     Replaces, adds, or removes recipients on the selected alert type. For a
-    Budget alert, it can also update the amount, Actual and Forecasted
-    thresholds, and disable either notification condition.
+    Budget alert, it can also update the amount, configure up to five Actual
+    and five Forecasted thresholds, and disable either notification family.
     #>
     [CmdletBinding(SupportsShouldProcess = $true)]
     param(
@@ -262,10 +268,10 @@ function Set-SubscriptionCostAlert {
         [int]$BudgetAmount,
 
         [ValidateRange(1, [int]::MaxValue)]
-        [int]$ActualPercent,
+        [int[]]$ActualPercent,
 
         [ValidateRange(1, [int]::MaxValue)]
-        [int]$ForecastedPercent,
+        [int[]]$ForecastedPercent,
 
         [switch]$DisableActual,
 
@@ -1741,6 +1747,16 @@ function Get-SubscriptionCostAlertNewBudgetBudgetAlertCondition {
             throw 'ScriptConfig.AlertConditions must include at least one alert condition.'
         }
 
+        # Enforce the Cost Management limit independently for Actual and Forecasted notifications.
+        $actualCount = @($AlertCondition | Where-Object { [string]$_.AlertType -ieq 'Actual' }).Count
+        $forecastedCount = @($AlertCondition | Where-Object { [string]$_.AlertType -ieq 'Forecasted' }).Count
+        if ($actualCount -gt 5) {
+            throw 'A Cost budget can contain at most five Actual notifications.'
+        }
+        if ($forecastedCount -gt 5) {
+            throw 'A Cost budget can contain at most five Forecasted notifications.'
+        }
+
         # Keep notification names unique because Azure budget notifications are keyed by their names.
         $notificationName = [System.Collections.Generic.HashSet[string]]::new()
 
@@ -2180,41 +2196,72 @@ function New-SubscriptionCostAlertNewBudgetDeploymentConfig {
         # Build the deployment configuration from runtime parameters and the local template path.
         [CmdletBinding()]
         param(
-            [Parameter(Mandatory)]
-            [int]$ActualPercent,
+            [int[]]$ActualPercent,
+
+            [AllowEmptyString()]
+            [string]$BudgetName = '',
 
             [Parameter(Mandatory)]
             [bool]$HasActualPercent,
 
-            [Parameter(Mandatory)]
-            [int]$ForecastedPercent,
+            [int[]]$ForecastedPercent,
 
             [Parameter(Mandatory)]
             [bool]$HasForecastedPercent
         )
 
-        # Derive a recognizable budget name from the target subscription's display name.
+        # Use the supplied budget name or derive the standard name from the subscription display name.
         $subscriptionDisplayName = Get-SubscriptionCostAlertNewBudgetSubscriptionDisplayName `
             -SubscriptionId $SubscriptionId
-        $budgetName = "$subscriptionDisplayName"
+        $budgetName = if ([string]::IsNullOrWhiteSpace($BudgetName)) {
+            "$subscriptionDisplayName"
+        }
+        else {
+            $BudgetName.Trim()
+        }
 
-        # Copy the standard alert conditions before applying invocation-specific threshold overrides.
-        $configuredAlertCondition = @(
-            foreach ($condition in $script:SubscriptionCostAlertNewBudgetConfig.AlertConditions) {
-                [ordered]@{
-                    AlertType = $condition.AlertType
-                    Percent   = if ($HasActualPercent -and $condition.AlertType -eq 'Actual') {
-                        $ActualPercent
-                    }
-                    elseif ($HasForecastedPercent -and $condition.AlertType -eq 'Forecasted') {
-                        $ForecastedPercent
-                    }
-                    else {
-                        $condition.Percent
-                    }
+        # Copy the standard alert conditions while replacing each requested threshold family.
+        $configuredAlertCondition = @()
+        if ($HasForecastedPercent) {
+            foreach ($percent in @($ForecastedPercent)) {
+                $configuredAlertCondition += [ordered]@{
+                    AlertType = 'Forecasted'
+                    Percent   = $percent
                 }
             }
-        )
+        }
+        else {
+            $configuredAlertCondition += @(
+                $script:SubscriptionCostAlertNewBudgetConfig.AlertConditions |
+                    Where-Object { $_.AlertType -eq 'Forecasted' } |
+                    ForEach-Object {
+                        [ordered]@{
+                            AlertType = 'Forecasted'
+                            Percent   = $_.Percent
+                        }
+                    }
+            )
+        }
+        if ($HasActualPercent) {
+            foreach ($percent in @($ActualPercent)) {
+                $configuredAlertCondition += [ordered]@{
+                    AlertType = 'Actual'
+                    Percent   = $percent
+                }
+            }
+        }
+        else {
+            $configuredAlertCondition += @(
+                $script:SubscriptionCostAlertNewBudgetConfig.AlertConditions |
+                    Where-Object { $_.AlertType -eq 'Actual' } |
+                    ForEach-Object {
+                        [ordered]@{
+                            AlertType = 'Actual'
+                            Percent   = $_.Percent
+                        }
+                    }
+            )
+        }
 
         # Validate the resolved alert conditions before writing deployment inputs.
         $alertCondition = Get-SubscriptionCostAlertNewBudgetBudgetAlertCondition `
@@ -3674,14 +3721,12 @@ function New-SubscriptionCostAlertSetBudgetChange {
             [Parameter(Mandatory)]
             [bool]$HasActualPercent,
 
-            [Parameter(Mandatory)]
-            [int]$ActualPercent,
+            [int[]]$ActualPercent,
 
             [Parameter(Mandatory)]
             [bool]$HasForecastedPercent,
 
-            [Parameter(Mandatory)]
-            [int]$ForecastedPercent,
+            [int[]]$ForecastedPercent,
 
             [Parameter(Mandatory)]
             [bool]$DisableActual,
@@ -3708,7 +3753,7 @@ function New-SubscriptionCostAlertSetBudgetChange {
 Defines the Get-SubscriptionCostAlertSetBudgetNotification module function.
 
 .DESCRIPTION
-Finds the unique Actual or Forecasted notification configured on a budget.
+Finds the Actual or Forecasted notifications configured on a budget.
 
 .CONTEXT
 ALZ lab - FinOps subscription cost alert module source.
@@ -3720,7 +3765,7 @@ Greg Tate
 Program: Get-SubscriptionCostAlertSetBudgetNotification.ps1
 #>
 function Get-SubscriptionCostAlertSetBudgetNotification {
-        # Locate a single condition safely because one requested percentage cannot target duplicates.
+        # Locate every condition of the requested threshold type for multi-threshold budgets.
         [CmdletBinding()]
         param(
             [Parameter(Mandatory)]
@@ -3736,13 +3781,7 @@ function Get-SubscriptionCostAlertSetBudgetNotification {
             $Budget.properties.notifications.psobject.Properties |
                 Where-Object { $_.Value.thresholdType -ieq $ThresholdType }
         )
-        if ($notification.Count -gt 1) {
-            throw "Budget contains more than one $ThresholdType notification. Update it manually so this command has one unambiguous target."
-        }
-
-        if ($notification.Count -eq 1) {
-            return $notification[0]
-        }
+        return $notification
     }
 
 <#
@@ -3777,13 +3816,51 @@ function Get-SubscriptionCostAlertSetBudgetState {
                 -Budget $Budget `
                 -ThresholdType 'Forecasted')
 
+        # Return scalar values for legacy single-condition budgets and arrays for multi-threshold budgets.
+        $actualEnabled = if ($actualNotification.Count -eq 0) {
+            $null
+        }
+        elseif ($actualNotification.Count -eq 1) {
+            $actualNotification[0].Value.enabled
+        }
+        else {
+            @($actualNotification | ForEach-Object { $_.Value.enabled })
+        }
+        $actualPercent = if ($actualNotification.Count -eq 0) {
+            $null
+        }
+        elseif ($actualNotification.Count -eq 1) {
+            $actualNotification[0].Value.threshold
+        }
+        else {
+            @($actualNotification | ForEach-Object { $_.Value.threshold })
+        }
+        $forecastedEnabled = if ($forecastedNotification.Count -eq 0) {
+            $null
+        }
+        elseif ($forecastedNotification.Count -eq 1) {
+            $forecastedNotification[0].Value.enabled
+        }
+        else {
+            @($forecastedNotification | ForEach-Object { $_.Value.enabled })
+        }
+        $forecastedPercent = if ($forecastedNotification.Count -eq 0) {
+            $null
+        }
+        elseif ($forecastedNotification.Count -eq 1) {
+            $forecastedNotification[0].Value.threshold
+        }
+        else {
+            @($forecastedNotification | ForEach-Object { $_.Value.threshold })
+        }
+
         # Return null condition fields when a budget intentionally omits that alert type.
         return [pscustomobject]@{
-            ActualEnabled     = if ($actualNotification.Count -eq 1) { $actualNotification[0].Value.enabled } else { $null }
-            ActualPercent     = if ($actualNotification.Count -eq 1) { $actualNotification[0].Value.threshold } else { $null }
+            ActualEnabled     = $actualEnabled
+            ActualPercent     = $actualPercent
             BudgetAmount      = $Budget.properties.amount
-            ForecastedEnabled = if ($forecastedNotification.Count -eq 1) { $forecastedNotification[0].Value.enabled } else { $null }
-            ForecastedPercent = if ($forecastedNotification.Count -eq 1) { $forecastedNotification[0].Value.threshold } else { $null }
+            ForecastedEnabled = $forecastedEnabled
+            ForecastedPercent = $forecastedPercent
         }
     }
 
@@ -3887,7 +3964,7 @@ function Get-SubscriptionCostAlertSetBudgetNotificationName {
 Defines the Set-SubscriptionCostAlertSetBudgetCondition module function.
 
 .DESCRIPTION
-Updates or creates one Actual or Forecasted budget notification condition.
+Updates or creates Actual or Forecasted budget notification conditions.
 
 .CONTEXT
 ALZ lab - FinOps subscription cost alert module source.
@@ -3914,51 +3991,142 @@ function Set-SubscriptionCostAlertSetBudgetCondition {
             [Parameter(Mandatory)]
             [bool]$HasPercent,
 
-            [Parameter(Mandatory)]
-            [int]$Percent,
+            [int[]]$Percent,
 
             [Parameter(Mandatory)]
             [ValidateSet('Actual', 'Forecasted')]
             [string]$ThresholdType
         )
 
-        # Leave an absent condition untouched unless a requested percentage supplies its definition.
+        # Read every existing condition so requested thresholds can be matched or added independently.
         $notification = @(Get-SubscriptionCostAlertSetBudgetNotification `
                 -Budget $Budget `
                 -ThresholdType $ThresholdType)
-        if ($notification.Count -eq 0) {
-            if (-not $HasPercent) {
-                return $false
+        $changed = $false
+        if (-not $HasPercent) {
+            if ($Disable) {
+                # Disable every condition in the requested family when no specific thresholds were supplied.
+                foreach ($existingNotification in $notification) {
+                    if ($existingNotification.Value.enabled -ne $false) {
+                        $existingNotification.Value.enabled = $false
+                        $changed = $true
+                    }
+                }
+            }
+            return $changed
+        }
+
+        # Reject duplicate or excessive requested thresholds before changing the in-memory budget.
+        $requestedPercent = @($Percent)
+        if (@($requestedPercent | Select-Object -Unique).Count -ne $requestedPercent.Count) {
+            throw "$ThresholdType thresholds must be unique within one budget."
+        }
+        if ($requestedPercent.Count -gt 5) {
+            throw "A Cost budget can contain at most five $ThresholdType notifications."
+        }
+
+        # Treat multiple requested values as the complete threshold family while preserving existing notification properties.
+        if ($requestedPercent.Count -gt 1) {
+            $orderedNotification = @(
+                $notification |
+                    Sort-Object -Property @{ Expression = { [int]$_.Value.threshold } }
+            )
+            $sharedCount = [Math]::Min($orderedNotification.Count, $requestedPercent.Count)
+            for ($index = 0; $index -lt $sharedCount; $index++) {
+                $existingNotification = $orderedNotification[$index]
+                $percentValue = $requestedPercent[$index]
+                if ($existingNotification.Value.threshold -ne $percentValue) {
+                    $existingNotification.Value.threshold = $percentValue
+                    $changed = $true
+                }
+                if ($Disable -and $existingNotification.Value.enabled -ne $false) {
+                    $existingNotification.Value.enabled = $false
+                    $changed = $true
+                }
             }
 
-            # Add a missing condition with the requested threshold and the budget's normalized recipients.
-            $notificationName = Get-SubscriptionCostAlertSetBudgetNotificationName `
-                -Budget $Budget `
-                -Percent $Percent `
-                -ThresholdType $ThresholdType
-            $notificationValue = New-SubscriptionCostAlertSetBudgetNotification `
-                -EmailAddress $EmailAddress `
-                -Percent $Percent `
-                -ThresholdType $ThresholdType `
-                -Disabled $Disable
-            $Budget.properties.notifications |
-                Add-Member `
-                    -MemberType NoteProperty `
-                    -Name $notificationName `
-                    -Value $notificationValue
-            return $true
+            for ($index = $orderedNotification.Count; $index -lt $requestedPercent.Count; $index++) {
+                if ($notification.Count -ge 5) {
+                    throw "Cannot add another $ThresholdType notification; a Cost budget already has five."
+                }
+
+                # Add a missing condition with the requested threshold and the budget's normalized recipients.
+                $percentValue = $requestedPercent[$index]
+                $notificationName = Get-SubscriptionCostAlertSetBudgetNotificationName `
+                    -Budget $Budget `
+                    -Percent $percentValue `
+                    -ThresholdType $ThresholdType
+                $notificationValue = New-SubscriptionCostAlertSetBudgetNotification `
+                    -EmailAddress $EmailAddress `
+                    -Percent $percentValue `
+                    -ThresholdType $ThresholdType `
+                    -Disabled $Disable
+                $Budget.properties.notifications |
+                    Add-Member `
+                        -MemberType NoteProperty `
+                        -Name $notificationName `
+                        -Value $notificationValue
+                $notification += [pscustomobject]@{
+                    Name  = $notificationName
+                    Value = $notificationValue
+                }
+                $changed = $true
+            }
+
+            for ($index = $requestedPercent.Count; $index -lt $orderedNotification.Count; $index++) {
+                # Remove surplus conditions only when the caller explicitly supplies a multi-threshold family.
+                $Budget.properties.notifications.PSObject.Properties.Remove($orderedNotification[$index].Name)
+                $changed = $true
+            }
+
+            return $changed
         }
 
-        # Change the existing threshold and/or disable state without altering unrequested properties.
-        $changed = $false
-        if ($HasPercent -and $notification[0].Value.threshold -ne $Percent) {
-            $notification[0].Value.threshold = $Percent
-            $changed = $true
+        # Preserve the legacy single-threshold update behavior when one existing condition is retargeted.
+        $percentValue = $requestedPercent[0]
+        $matchingNotification = @(
+            $notification |
+                Where-Object { $_.Value.threshold -eq $percentValue } |
+                Select-Object -First 1
+        )
+        if ($matchingNotification.Count -eq 1) {
+            if ($Disable -and $matchingNotification[0].Value.enabled -ne $false) {
+                $matchingNotification[0].Value.enabled = $false
+                $changed = $true
+            }
+            return $changed
         }
-        if ($Disable -and $notification[0].Value.enabled -ne $false) {
-            $notification[0].Value.enabled = $false
-            $changed = $true
+        if ($notification.Count -eq 1) {
+            if ($notification[0].Value.threshold -ne $percentValue) {
+                $notification[0].Value.threshold = $percentValue
+                $changed = $true
+            }
+            if ($Disable -and $notification[0].Value.enabled -ne $false) {
+                $notification[0].Value.enabled = $false
+                $changed = $true
+            }
+            return $changed
         }
+        if ($notification.Count -ge 5) {
+            throw "Cannot add another $ThresholdType notification; a Cost budget already has five."
+        }
+
+        # Add a missing single condition when several existing conditions have no exact match.
+        $notificationName = Get-SubscriptionCostAlertSetBudgetNotificationName `
+            -Budget $Budget `
+            -Percent $percentValue `
+            -ThresholdType $ThresholdType
+        $notificationValue = New-SubscriptionCostAlertSetBudgetNotification `
+            -EmailAddress $EmailAddress `
+            -Percent $percentValue `
+            -ThresholdType $ThresholdType `
+            -Disabled $Disable
+        $Budget.properties.notifications |
+            Add-Member `
+                -MemberType NoteProperty `
+                -Name $notificationName `
+                -Value $notificationValue
+        $changed = $true
 
         return $changed
     }

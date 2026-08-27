@@ -67,9 +67,10 @@ Describe 'Deploy-AllSubscriptionCostAlerts CSV mode' {
                     [string]$SubscriptionId,
                     [string]$AlertType,
                     [string[]]$EmailRecipient,
+                    [string]$BudgetName,
                     [int]$BudgetAmount,
-                    [int]$ActualPercent,
-                    [int]$ForecastedPercent,
+                    [int[]]$ActualPercent,
+                    [int[]]$ForecastedPercent,
                     [string]$NotificationEmail
                 )
 
@@ -77,6 +78,7 @@ Describe 'Deploy-AllSubscriptionCostAlerts CSV mode' {
                 $global:SubscriptionCostAlertDeploymentCall.Add([pscustomobject]@{
                         AlertType              = $AlertType
                         ActualPercent          = $ActualPercent
+                        BudgetName             = $BudgetName
                         BudgetAmount           = $BudgetAmount
                         EmailRecipient         = $EmailRecipient
                         ForecastedPercent      = $ForecastedPercent
@@ -188,8 +190,37 @@ finops@contoso.com,Anomaly,bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb,11111111-1111-11
         { Import-CsvDeploymentConfig -Path $missingHeaderPath } |
             Should -Throw '*missing required column(s): BudgetPercent*'
         { Import-CsvDeploymentConfig -Path $anomalyValuePath } |
-            Should -Throw '*BudgetAmount, BudgetPercent, and ForecastedPercent must be blank for Anomaly alerts.*'
+            Should -Throw '*AlertName, BudgetAmount, and all Actual/Forecasted threshold columns must be blank for Anomaly alerts.*'
         $global:SubscriptionCostAlertDeploymentCall.Count | Should -Be 0
+    }
+
+    It 'accepts numbered first threshold columns without legacy aliases' {
+        # Verify the numbered schema can represent the first Actual and Forecasted thresholds.
+        $csvPath = Join-Path -Path $TestDrive -ChildPath 'numbered-first-thresholds.csv'
+        @'
+EmailRecipient,AlertType,TenantID,SubscriptionId,SubscriptionName,BudgetAmount,BudgetPercent1,BudgetPercent2,ForecastedPercent1,ForecastedPercent2
+finops@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,00000000-0000-0000-0000-000000000000,Engineering,1000,80,120,90,110
+'@ | Set-Content -LiteralPath $csvPath -NoNewline
+
+        # Confirm numbered values are normalized into the module's threshold arrays.
+        $deploymentConfig = @(Import-CsvDeploymentConfig -Path $csvPath)
+        @($deploymentConfig[0].ActualPercent) | Should -Be @(80, 120)
+        @($deploymentConfig[0].ForecastedPercent) | Should -Be @(90, 110)
+    }
+
+    It 'accepts an optional AlertName and preserves blank-name defaults' {
+        # Verify named budget rows carry their name while blank values remain eligible for module defaults.
+        $csvPath = Join-Path -Path $TestDrive -ChildPath 'budget-names.csv'
+        @'
+EmailRecipient,AlertType,TenantID,SubscriptionId,SubscriptionName,AlertName,BudgetAmount,BudgetPercent,ForecastedPercent
+finops@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,00000000-0000-0000-0000-000000000000,Engineering,engineering-monthly-budget,1000,80,90
+finops@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,11111111-1111-1111-1111-111111111111,Operations,,2000,100,110
+'@ | Set-Content -LiteralPath $csvPath -NoNewline
+
+        # Confirm the optional field is retained only when supplied.
+        $deploymentConfig = @(Import-CsvDeploymentConfig -Path $csvPath)
+        $deploymentConfig[0].AlertName | Should -Be 'engineering-monthly-budget'
+        $deploymentConfig[1].AlertName | Should -Be ''
     }
 
     It 'requires a valid TenantID before contacting Azure' {
@@ -229,10 +260,10 @@ owner@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,22222222-2222-2222
         # Create one successful Budget row, one failed Budget row, and one later Anomaly row.
         $csvPath = Join-Path -Path $TestDrive -ChildPath 'routing-alerts.csv'
         @'
-EmailRecipient,AlertType,TenantID,SubscriptionId,SubscriptionName,BudgetAmount,BudgetPercent,ForecastedPercent
-finops@contoso.com;owner@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,00000000-0000-0000-0000-000000000000,Engineering,1000,120,90
-finops@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,22222222-2222-2222-2222-222222222222,Operations,2000,100,80
-finops@contoso.com,Anomaly,bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb,11111111-1111-1111-1111-111111111111,Shared Services,,,
+EmailRecipient,AlertType,TenantID,SubscriptionId,SubscriptionName,AlertName,BudgetAmount,BudgetPercent,BudgetPercent2,ForecastedPercent,ForecastedPercent2
+finops@contoso.com;owner@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,00000000-0000-0000-0000-000000000000,Engineering,engineering-monthly-budget,1000,120,100,90,110
+finops@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,22222222-2222-2222-2222-222222222222,Operations,,2000,100,,80,
+finops@contoso.com,Anomaly,bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb,11111111-1111-1111-1111-111111111111,Shared Services,,,,,,
 '@ | Set-Content -LiteralPath $csvPath -NoNewline
 
         # Route each valid configuration through the module recorder with WhatIf propagation.
@@ -243,9 +274,10 @@ finops@contoso.com,Anomaly,bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb,11111111-1111-11
         $result.Status | Should -Be @('Succeeded', 'Failed', 'Succeeded')
         $result.CsvRowNumber | Should -Be @(2, 3, 4)
         $global:SubscriptionCostAlertDeploymentCall.Count | Should -Be 3
-        $global:SubscriptionCostAlertDeploymentCall[0].ActualPercent | Should -Be 120
+        @($global:SubscriptionCostAlertDeploymentCall[0].ActualPercent) | Should -Be @(120, 100)
+        $global:SubscriptionCostAlertDeploymentCall[0].BudgetName | Should -Be 'engineering-monthly-budget'
         $global:SubscriptionCostAlertDeploymentCall[0].HasActualPercent | Should -BeTrue
-        $global:SubscriptionCostAlertDeploymentCall[0].ForecastedPercent | Should -Be 90
+        @($global:SubscriptionCostAlertDeploymentCall[0].ForecastedPercent) | Should -Be @(90, 110)
         $global:SubscriptionCostAlertDeploymentCall[0].HasForecastedPercent | Should -BeTrue
         $global:SubscriptionCostAlertDeploymentCall[0].EmailRecipient | Should -Be @('finops@contoso.com', 'owner@contoso.com')
         $global:SubscriptionCostAlertDeploymentCall[2].HasActualPercent | Should -BeFalse

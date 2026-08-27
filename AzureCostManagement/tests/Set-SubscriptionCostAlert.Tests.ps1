@@ -121,6 +121,57 @@ Describe 'Set-SubscriptionCostAlert budget configuration' {
         $result.ForecastedPercent | Should -Be 75
     }
 
+    It 'adds multiple Actual and Forecasted notifications and returns all thresholds' {
+        # Request two new thresholds in each family while retaining the existing standard conditions.
+        $result = Set-SubscriptionCostAlert `
+            -SubscriptionId ([SubscriptionCostAlertTestState]::SubscriptionId) `
+            -AlertType Budget `
+            -BudgetName 'engineering-budget' `
+            -ActualPercent @(90, 110) `
+            -ForecastedPercent @(80, 120) `
+            -Confirm:$false
+
+        # Confirm the writable body reconciles each notification family to the requested thresholds.
+        @(
+            [SubscriptionCostAlertTestState]::LastBody.properties.notifications.psobject.Properties |
+                Where-Object { $_.Value.thresholdType -eq 'Actual' } |
+                ForEach-Object { $_.Value.threshold }
+        ) | Should -Be @(90, 110)
+        @(
+            [SubscriptionCostAlertTestState]::LastBody.properties.notifications.psobject.Properties |
+                Where-Object { $_.Value.thresholdType -eq 'Forecasted' } |
+                ForEach-Object { $_.Value.threshold }
+        ) | Should -Be @(80, 120)
+        @($result.ActualPercent) | Should -Be @(90, 110)
+        @($result.ForecastedPercent) | Should -Be @(80, 120)
+    }
+
+    It 'rejects a sixth requested notification of one threshold type' {
+        # Start with five Actual notifications so an additional threshold would exceed the service limit.
+        1..4 | ForEach-Object {
+            [SubscriptionCostAlertTestState]::Budget.properties.notifications |
+                Add-Member -MemberType NoteProperty -Name "ActualAt$($_ * 10)Percent" -Value ([pscustomobject]@{
+                    contactEmails = @('finops@contoso.com')
+                    enabled       = $true
+                    locale        = 'en-us'
+                    operator      = 'GreaterThan'
+                    threshold     = $_ * 10
+                    thresholdType = 'Actual'
+                })
+        }
+
+        # Reject the sixth Actual notification before a Cost Management write is attempted.
+        {
+            Set-SubscriptionCostAlert `
+                -SubscriptionId ([SubscriptionCostAlertTestState]::SubscriptionId) `
+                -AlertType Budget `
+                -BudgetName 'engineering-budget' `
+                -ActualPercent 60 `
+                -Confirm:$false
+        } | Should -Throw '*already has five*'
+        [SubscriptionCostAlertTestState]::LastBody | Should -BeNullOrEmpty
+    }
+
     It 'keeps recipient-only budget updates backward compatible' {
         # Replace recipients without specifying any budget settings.
         $result = Set-SubscriptionCostAlert `

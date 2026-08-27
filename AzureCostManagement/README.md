@@ -62,14 +62,18 @@ The module exports four commands:
 ### Create an alert
 
 Create or preview a monthly budget. `-BudgetAmount` and `-EmailRecipient` are
-required for Budget alerts:
+required for Budget alerts. `ActualPercent` and `ForecastedPercent` accept
+multiple values, up to five of each:
 
 ```powershell
 New-SubscriptionCostAlert `
     -SubscriptionId '00000000-0000-0000-0000-000000000000' `
     -AlertType Budget `
+    -BudgetName 'engineering-monthly-budget' `
     -BudgetAmount 1000 `
     -EmailRecipient 'finops@contoso.com', 'owner@contoso.com' `
+    -ActualPercent 80, 120 `
+    -ForecastedPercent 90, 110 `
     -WhatIf
 ```
 
@@ -128,7 +132,10 @@ Set-SubscriptionCostAlert `
 
 For `-AlertType Budget`, `-BudgetName` selects an existing Cost Management
 budget; it does not rename it. Supply one or more budget settings to update
-only those values while preserving unrequested budget properties:
+only those values while preserving unrequested budget properties. The percent
+parameters accept arrays. A multi-value request reconciles that notification
+family to the supplied thresholds, while a single-value request preserves the
+existing single-threshold update behavior:
 
 ```powershell
 Set-SubscriptionCostAlert `
@@ -136,8 +143,8 @@ Set-SubscriptionCostAlert `
     -AlertType Budget `
     -BudgetName 'engineering-monthly-budget' `
     -BudgetAmount 2000 `
-    -ActualPercent 90 `
-    -ForecastedPercent 80 `
+    -ActualPercent 90, 110 `
+    -ForecastedPercent 80, 100 `
     -WhatIf
 ```
 
@@ -184,17 +191,25 @@ failure:
 
 For subscription-specific configuration, use the mutually exclusive `-CsvPath`
 mode. The CSV must contain `EmailRecipient`, `AlertType`, `SubscriptionId`,
-`SubscriptionName`, `BudgetAmount`, `BudgetPercent`, and `ForecastedPercent`. Separate multiple
+`SubscriptionName`, and `BudgetAmount`. An optional `AlertName` column selects
+the Azure budget name; when blank, the module uses the subscription-derived
+default. Budget rows must contain at least one
+Actual threshold column (`BudgetPercent` or `BudgetPercent1`) and at least one
+Forecasted threshold column (`ForecastedPercent` or `ForecastedPercent1`). Add
+`BudgetPercent2` through `BudgetPercent5` and
+`ForecastedPercent2` through `ForecastedPercent5` for additional thresholds.
+The unsuffixed columns and the `1` columns are aliases for the first threshold
+and must not contain conflicting values. Azure Cost budgets support up to five
+Actual and five Forecasted notifications per budget. Separate multiple
 recipients in one `EmailRecipient` cell with semicolons. `SubscriptionName` is
 optional report-only metadata; `SubscriptionId` identifies the Azure target.
-Budget rows require positive `BudgetAmount`, `BudgetPercent` (actual-spend
-threshold), and `ForecastedPercent` (forecast threshold) values, while Anomaly
-rows must leave all three budget columns blank.
+Budget rows require positive threshold values, while Anomaly rows must leave
+`BudgetAmount` and all threshold columns blank.
 
 ```csv
-EmailRecipient,AlertType,SubscriptionId,SubscriptionName,BudgetAmount,BudgetPercent,ForecastedPercent
-finops@contoso.com;owner@contoso.com,Budget,00000000-0000-0000-0000-000000000000,Engineering,1000,120,90
-finops@contoso.com,Anomaly,11111111-1111-1111-1111-111111111111,Shared Services,,,
+EmailRecipient,AlertType,SubscriptionId,SubscriptionName,AlertName,BudgetAmount,BudgetPercent,ForecastedPercent,BudgetPercent2,ForecastedPercent2
+finops@contoso.com;owner@contoso.com,Budget,00000000-0000-0000-0000-000000000000,Engineering,engineering-monthly-budget,1000,80,90,120,110
+finops@contoso.com,Anomaly,11111111-1111-1111-1111-111111111111,Shared Services,,,,,,
 ```
 
 Preview every requested CSV deployment before applying it:
@@ -205,12 +220,39 @@ Preview every requested CSV deployment before applying it:
     -WhatIf
 ```
 
-`Remove-AllSubscriptionCostAlerts.ps1` is intentionally bounded to its
-configured subscription allowlist. It previews every target, requests one
-high-impact confirmation for a live cleanup, and supports `-WhatIf`:
+`Remove-AllSubscriptionCostAlerts.ps1` removes the standard budget named after
+each subscription and the `SubscriptionAnomalyAlert` action. Supply either a
+direct ID array or a tenant-aware CSV; the parameter sets are mutually
+exclusive. The script previews every target, requests one high-impact
+confirmation for a live cleanup, continues after independent failures, and
+supports `-WhatIf`.
+
+For direct IDs, Azure CLI refreshes account discovery to resolve each
+subscription name and tenant before removal:
 
 ```powershell
-./Remove-AllSubscriptionCostAlerts.ps1 -WhatIf
+./Remove-AllSubscriptionCostAlerts.ps1 `
+    -SubscriptionId `
+        '00000000-0000-0000-0000-000000000000',
+        '11111111-1111-1111-1111-111111111111' `
+    -WhatIf
+```
+
+For explicitly tenant-scoped removal, the CSV must begin with the columns
+`SubscriptionName,SubscriptionId,TenantID`. `SubscriptionName` is the budget
+resource name to remove, and the script verifies that each ID belongs to its
+declared tenant after authentication:
+
+```csv
+SubscriptionName,SubscriptionId,TenantID
+Engineering,00000000-0000-0000-0000-000000000000,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
+Shared Services,11111111-1111-1111-1111-111111111111,bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb
+```
+
+```powershell
+./Remove-AllSubscriptionCostAlerts.ps1 `
+    -CsvPath ./subscription-cost-alert-removals.csv `
+    -WhatIf
 ```
 
 ## Billing Subscription Inventory

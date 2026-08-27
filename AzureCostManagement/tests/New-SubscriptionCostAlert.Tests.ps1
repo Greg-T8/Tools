@@ -37,6 +37,8 @@ Describe 'New-SubscriptionCostAlert Budget threshold configuration' {
         $forecastParameter.Name | Should -Be 'ForecastedPercent'
         $forecastParameter.ParameterSets.Keys | Should -Contain 'Budget'
         $forecastParameter.ParameterSets.Keys | Should -Not -Contain 'Anomaly'
+        $command.Parameters['BudgetName'].ParameterSets.Keys | Should -Contain 'Budget'
+        $command.Parameters['BudgetName'].ParameterSets.Keys | Should -Not -Contain 'Anomaly'
     }
 
     It 'uses the standard 100 percent forecast threshold when no override is supplied' {
@@ -73,5 +75,65 @@ Describe 'New-SubscriptionCostAlert Budget threshold configuration' {
         # Confirm both configured conditions use their supplied thresholds.
         ($result.AlertCondition | Where-Object AlertType -eq 'Forecasted').Percent | Should -Be 85
         ($result.AlertCondition | Where-Object AlertType -eq 'Actual').Percent | Should -Be 95
+    }
+
+    It 'uses a supplied budget name and derives the default when omitted' {
+        # Build configurations for both explicit and default budget naming paths.
+        $module = Get-Module -Name SubscriptionCostAlert
+        $namedResult = & $module {
+            . $script:SubscriptionCostAlertNewHelpers
+            function Get-SubscriptionCostAlertNewBudgetSubscriptionDisplayName { 'Engineering' }
+            New-SubscriptionCostAlertNewBudgetDeploymentConfig `
+                -BudgetName 'engineering-monthly-budget' `
+                -HasActualPercent $false `
+                -HasForecastedPercent $false
+        }
+        $defaultResult = & $module {
+            . $script:SubscriptionCostAlertNewHelpers
+            function Get-SubscriptionCostAlertNewBudgetSubscriptionDisplayName { 'Engineering' }
+            New-SubscriptionCostAlertNewBudgetDeploymentConfig `
+                -HasActualPercent $false `
+                -HasForecastedPercent $false
+        }
+
+        # Confirm the explicit name wins and the blank name retains the subscription-derived default.
+        $namedResult.BudgetName | Should -Be 'engineering-monthly-budget'
+        $defaultResult.BudgetName | Should -Be 'Engineering'
+    }
+
+    It 'builds multiple Actual and Forecasted notification conditions' {
+        # Build one budget configuration with two thresholds in each notification family.
+        $module = Get-Module -Name SubscriptionCostAlert
+        $result = & $module {
+            . $script:SubscriptionCostAlertNewHelpers
+            function Get-SubscriptionCostAlertNewBudgetSubscriptionDisplayName { 'Engineering' }
+            New-SubscriptionCostAlertNewBudgetDeploymentConfig `
+                -ActualPercent @(80, 120) `
+                -HasActualPercent $true `
+                -ForecastedPercent @(90, 110) `
+                -HasForecastedPercent $true
+        }
+
+        # Confirm the deployment payload contains every requested condition exactly once.
+        @($result.AlertCondition | Where-Object AlertType -eq 'Actual' | Select-Object -ExpandProperty Percent) | Should -Be @(80, 120)
+        @($result.AlertCondition | Where-Object AlertType -eq 'Forecasted' | Select-Object -ExpandProperty Percent) | Should -Be @(90, 110)
+    }
+
+    It 'rejects more than five notifications of one threshold type' {
+        # Supply six Actual conditions to verify the Azure Cost Management limit is enforced locally.
+        $module = Get-Module -Name SubscriptionCostAlert
+        {
+            & $module {
+                . $script:SubscriptionCostAlertNewHelpers
+                Get-SubscriptionCostAlertNewBudgetBudgetAlertCondition -AlertCondition @(
+                    1..6 | ForEach-Object {
+                        [pscustomobject]@{
+                            AlertType = 'Actual'
+                            Percent   = $_ * 10
+                        }
+                    }
+                )
+            }
+        } | Should -Throw '*at most five Actual notifications*'
     }
 }
