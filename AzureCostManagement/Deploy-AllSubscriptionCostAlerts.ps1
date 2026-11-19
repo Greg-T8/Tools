@@ -1,29 +1,64 @@
 <#
 # -------------------------------------------------------------------------
 # Program: Deploy-AllSubscriptionCostAlerts.ps1
-# Description: Deploy standard Cost Management alerts to enabled Azure subscriptions.
+# Description: Deploy, view, and remove configured Cost Management alerts for Azure subscriptions.
 # Context: ALZ lab - FinOps cross-subscription cost alert configuration.
 # Author: Greg Tate
 # -------------------------------------------------------------------------
 .SYNOPSIS
-Deploys or previews standard Cost Management alerts for enabled subscriptions.
+Deploys or removes configured Cost Management alerts for Azure subscriptions.
 
 .DESCRIPTION
-The SharedDefaults parameter set discovers enabled subscriptions in the current
-Azure CLI account and invokes the SubscriptionCostAlert module for each
-standard alert type. One or more email addresses are used for all alert
-recipients. The optional NotificationEmail identifies the anomaly alert's
-responsible contact; when it is omitted, the first recipient is used.
+InputObject contains one Budget or Anomaly configuration per object. Budget
+rows optionally accept AlertName, defaulting to SubscriptionName when blank.
+The objects support one BudgetAmount plus up to five BudgetPercent (Actual) and
+five ForecastedPercent threshold columns. The script validates every object
+before contacting Azure, uses TenantID and SubscriptionId to authenticate and
+target each operation, and emits one structured result per input object.
+When Remove is supplied, the exact configured budget or anomaly resource is
+previewed or removed with one batch confirmation.
+Use View with InputObject to inventory the configured subscriptions, or use
+ViewAll to inventory every subscription visible in the logged-in tenant.
 
-The Csv parameter set reads one Budget or Anomaly deployment per row. Budget
-rows optionally accept AlertName, defaulting to the subscription-derived
-budget name when blank. They support one BudgetAmount plus up to five
-BudgetPercent (Actual) and five ForecastedPercent threshold columns. It validates every CSV row before
-contacting Azure, uses TenantID and SubscriptionId to authenticate and target
-each deployment, and treats SubscriptionName as report-only metadata. The
-script signs in once for each tenant group, leaves the final Azure CLI tenant
-context selected, emits one result object per rule deployment, and continues
-after remote failures.
+.EXAMPLE
+Import-Csv -Path '.\subscription-cost-alerts.csv' |
+    .\Deploy-AllSubscriptionCostAlerts.ps1 -View
+
+Imports the CSV exported from Excel and displays the current alert configuration
+for each configured subscription.
+
+.EXAMPLE
+Import-Csv -Path '.\subscription-cost-alerts.csv' |
+    Where-Object { $_.SubscriptionName -like 'Engineering*' } |
+    .\Deploy-AllSubscriptionCostAlerts.ps1 -View
+
+Displays current alert configuration only for filtered subscriptions.
+
+.EXAMPLE
+.\Deploy-AllSubscriptionCostAlerts.ps1 -ViewAll
+
+Displays all subscription alert configuration visible in the logged-in tenant.
+
+.EXAMPLE
+$alertConfiguration = Import-Csv -Path '.\subscription-cost-alerts.csv'
+$alertConfiguration | .\Deploy-AllSubscriptionCostAlerts.ps1 -WhatIf
+
+Imports the CSV exported from Excel and previews every configured alert.
+
+.EXAMPLE
+Import-Csv -Path '.\subscription-cost-alerts.csv' |
+    Where-Object { $_.AlertType -eq 'Budget' } |
+    .\Deploy-AllSubscriptionCostAlerts.ps1 -WhatIf
+
+Imports the CSV exported from Excel, keeps only Budget rows, and previews them.
+
+.EXAMPLE
+Import-Csv -Path '.\subscription-cost-alerts.csv' |
+    Where-Object { $_.TenantID -eq 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' } |
+    .\Deploy-AllSubscriptionCostAlerts.ps1 -Remove -WhatIf
+
+Imports the CSV exported from Excel, filters to one tenant, and previews removal
+of the exact configured alerts for that tenant.
 
 .CONTEXT
 ALZ lab - FinOps cross-subscription cost alert configuration.
@@ -35,38 +70,44 @@ Greg Tate
 Program: Deploy-AllSubscriptionCostAlerts.ps1
 #>
 
-[CmdletBinding(DefaultParameterSetName = 'SharedDefaults', SupportsShouldProcess = $true)]
+[CmdletBinding(
+    DefaultParameterSetName = 'Deploy',
+    SupportsShouldProcess = $true,
+    ConfirmImpact = 'High'
+)]
 param(
     [Parameter(
-        ParameterSetName = 'SharedDefaults',
+        ParameterSetName = 'Deploy',
         Mandatory,
-        HelpMessage = 'One or more email addresses used as recipients for every anomaly and budget alert.'
+        ValueFromPipeline,
+        ValueFromPipelineByPropertyName,
+        HelpMessage = 'Imported configuration objects describing one Budget or Anomaly alert per object.'
+    )]
+    [Parameter(
+        ParameterSetName = 'Remove',
+        Mandatory,
+        ValueFromPipeline,
+        ValueFromPipelineByPropertyName,
+        HelpMessage = 'Imported configuration objects describing one Budget or Anomaly alert per object.'
+    )]
+    [Parameter(
+        ParameterSetName = 'View',
+        Mandatory,
+        ValueFromPipeline,
+        ValueFromPipelineByPropertyName,
+        HelpMessage = 'Imported configuration objects describing one Budget or Anomaly alert per object.'
     )]
     [ValidateNotNullOrEmpty()]
-    [string[]]$EmailRecipient,
+    [pscustomobject[]]$InputObject,
 
-    [Parameter(
-        ParameterSetName = 'SharedDefaults',
-        Mandatory,
-        HelpMessage = 'Positive whole-currency amount used for every monthly subscription budget.'
-    )]
-    [ValidateRange(1, [int]::MaxValue)]
-    [int]$BudgetAmount,
+    [Parameter(Mandatory, ParameterSetName = 'Remove')]
+    [switch]$Remove,
 
-    [Parameter(
-        ParameterSetName = 'SharedDefaults',
-        HelpMessage = 'Email address for the anomaly alert responsible contact. Defaults to the first EmailRecipient value.'
-    )]
-    [AllowEmptyString()]
-    [string]$NotificationEmail = '',
+    [Parameter(Mandatory, ParameterSetName = 'View')]
+    [switch]$View,
 
-    [Parameter(
-        ParameterSetName = 'CsvPath',
-        Mandatory,
-        HelpMessage = 'Path to a CSV containing one Budget or Anomaly alert deployment per row.'
-    )]
-    [ValidateNotNullOrEmpty()]
-    [string]$CsvPath
+    [Parameter(Mandatory, ParameterSetName = 'ViewAll')]
+    [switch]$ViewAll
 )
 
 #region CONFIGURATION
@@ -81,32 +122,38 @@ $ScriptConfig = [ordered]@{
 $Main = {
     . $Helpers
 
-    # Validate the selected input mode before any Azure CLI or module deployment calls.
-    if ($PSCmdlet.ParameterSetName -eq 'CsvPath') {
-        $deploymentConfig = Import-CsvDeploymentConfig -Path $CsvPath
+    # Validate imported configuration objects before any object-based Azure operation.
+    $deploymentConfig = if ($PSCmdlet.ParameterSetName -eq 'ViewAll') {
+        @()
     }
     else {
-        Confirm-EmailRecipient -EmailRecipient $EmailRecipient
-        $deploymentConfig = New-DeploymentConfig
+        ConvertTo-DeploymentConfig -InputObject $InputObject
     }
 
     # Verify Azure CLI access and import the module after input validation succeeds.
     Confirm-DeploymentPrerequisite
     Import-SubscriptionCostAlertModule
 
-    if ($PSCmdlet.ParameterSetName -eq 'CsvPath') {
-        # Deploy one requested alert per validated CSV row without broad subscription discovery.
-        Invoke-CsvCostAlertDeployment -DeploymentConfig $deploymentConfig
+    if ($PSCmdlet.ParameterSetName -eq 'ViewAll') {
+        # View every alert in the currently logged-in tenant through the module inventory command.
+        Invoke-AllCostAlertView
         return
     }
 
-    # Discover subscriptions without changing the caller's active Azure CLI subscription.
-    $subscription = Get-Subscription
+    if ($PSCmdlet.ParameterSetName -eq 'View') {
+        # View the current alert configuration for each configured subscription.
+        Invoke-ConfiguredCostAlertView -DeploymentConfig $deploymentConfig
+        return
+    }
 
-    # Deploy or preview the standard rule set and return one result per subscription rule.
-    Invoke-StandardCostAlertDeployment `
-        -Subscription $subscription `
-        -DeploymentConfig $deploymentConfig
+    if ($Remove) {
+        # Remove exactly the configured alert represented by each validated object.
+        Invoke-CostAlertRemoval -DeploymentConfig $deploymentConfig
+        return
+    }
+
+    # Deploy each requested alert without broad subscription discovery.
+    Invoke-ConfiguredCostAlertDeployment -DeploymentConfig $deploymentConfig
 }
 #endregion
 
@@ -297,7 +344,7 @@ $Helpers = {
     }
 
     function Connect-AzureCliTenant {
-        # Authenticate Azure CLI to one CSV tenant and select a valid subscription in that tenant.
+        # Authenticate Azure CLI to one input tenant and select a valid subscription in that tenant.
         [CmdletBinding()]
         param(
             [Parameter(Mandatory)]
@@ -319,8 +366,8 @@ $Helpers = {
         }
     }
 
-    function Confirm-CsvTenantSubscription {
-        # Confirm that one CSV subscription is accessible from its declared resource tenant.
+    function Confirm-InputTenantSubscription {
+        # Confirm that one configured subscription is accessible from its declared tenant.
         [CmdletBinding()]
         param(
             [Parameter(Mandatory)]
@@ -341,7 +388,7 @@ $Helpers = {
             throw "Subscription '$SubscriptionId' is not accessible after authenticating to TenantID '$TenantId'."
         }
 
-        # Reject stale IDs and cross-tenant CSV mappings before module deployment begins.
+        # Reject stale IDs and cross-tenant mappings before module deployment begins.
         try {
             $subscription = ($subscriptionOutput | Out-String | ConvertFrom-Json -ErrorAction Stop)
         }
@@ -429,7 +476,7 @@ $Helpers = {
             ActualPercent         = @()
             AlertName             = ''
             BudgetAmount          = $BudgetAmount
-            CsvRowNumber          = 0
+            InputIndex            = 0
             EmailRecipient        = [string[]]$EmailRecipient
             ForecastedPercent     = @()
             HasActualPercent      = $false
@@ -438,34 +485,21 @@ $Helpers = {
         }
     }
 
-    function Import-CsvDeploymentConfig {
-        # Import and validate every CSV row before any Azure CLI deployment calls occur.
+    function ConvertTo-DeploymentConfig {
+        # Validate every imported object before any Azure CLI deployment or removal calls occur.
         [CmdletBinding()]
         param(
             [Parameter(Mandatory)]
-            [string]$Path
+            [pscustomobject[]]$InputObject
         )
 
-        # Confirm the file exists and exposes the required deployment columns.
-        if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-            throw "CSV file '$Path' was not found."
+        # Require at least one imported configuration object.
+        $inputRow = @($InputObject)
+        if ($inputRow.Count -eq 0) {
+            throw 'InputObject must contain at least one imported configuration object.'
         }
 
-        $headerLine = Get-Content -LiteralPath $Path -TotalCount 1
-        if ([string]::IsNullOrWhiteSpace($headerLine)) {
-            throw "CSV file '$Path' must contain a header row."
-        }
-
-        try {
-            $headerSample = @($headerLine, $headerLine) | ConvertFrom-Csv -ErrorAction Stop
-            $headerName = @($headerSample[0].PSObject.Properties.Name)
-            $csvRow = @(Import-Csv -LiteralPath $Path -ErrorAction Stop)
-        }
-        catch {
-            throw "Unable to parse CSV file '$Path': $($_.Exception.Message)"
-        }
-
-        $requiredColumn = @(
+        $requiredProperty = @(
             'EmailRecipient'
             'AlertType'
             'TenantID'
@@ -473,39 +507,44 @@ $Helpers = {
             'SubscriptionName'
             'BudgetAmount'
         )
-        $missingColumn = @($requiredColumn | Where-Object { $_ -notin $headerName })
-        if ($missingColumn.Count -gt 0) {
-            throw "CSV file '$Path' is missing required column(s): $($missingColumn -join ', ')."
-        }
-        $actualColumn = @($headerName | Where-Object { $_ -match '^BudgetPercent(?:[1-5])?$' })
-        $forecastedColumn = @($headerName | Where-Object { $_ -match '^ForecastedPercent(?:[1-5])?$' })
-        if ($actualColumn.Count -eq 0) {
-            throw "CSV file '$Path' is missing required column(s): BudgetPercent or BudgetPercent1-BudgetPercent5."
-        }
-        if ($forecastedColumn.Count -eq 0) {
-            throw "CSV file '$Path' is missing required column(s): ForecastedPercent or ForecastedPercent1-ForecastedPercent5."
-        }
-        $unsupportedThresholdColumn = @(
-            $headerName |
-                Where-Object {
-                    $_ -match '^(BudgetPercent|ForecastedPercent)(\d+)$' -and
-                    [int]$Matches[2] -gt 5
-                }
-        )
-        if ($unsupportedThresholdColumn.Count -gt 0) {
-            throw "CSV file '$Path' contains unsupported threshold column(s): $($unsupportedThresholdColumn -join ', '). Maximum supported suffix is 5."
-        }
-        if ($csvRow.Count -eq 0) {
-            throw "CSV file '$Path' must contain at least one deployment row."
-        }
-
-        # Gather every structural row error before allowing any deployment to start.
+        # Gather every structural object error before allowing any Azure operation to start.
         $validationError = [System.Collections.Generic.List[string]]::new()
         $deploymentConfig = [System.Collections.Generic.List[object]]::new()
         $deploymentKey = @{}
-        $rowNumber = 2
+        $rowNumber = 1
 
-        foreach ($row in $csvRow) {
+        foreach ($row in $inputRow) {
+            $propertyName = @($row.PSObject.Properties.Name)
+            $missingColumn = @($requiredProperty | Where-Object { $_ -notin $propertyName })
+            if ($missingColumn.Count -gt 0) {
+                $validationError.Add("Input object ${rowNumber} is missing required property(ies): $($missingColumn -join ', ').")
+                $rowNumber++
+                continue
+            }
+            $actualColumn = @($propertyName | Where-Object { $_ -match '^BudgetPercent(?:[1-5])?$' })
+            $forecastedColumn = @($propertyName | Where-Object { $_ -match '^ForecastedPercent(?:[1-5])?$' })
+            if ($actualColumn.Count -eq 0) {
+                $validationError.Add("Input object ${rowNumber} is missing BudgetPercent or BudgetPercent1-BudgetPercent5.")
+                $rowNumber++
+                continue
+            }
+            if ($forecastedColumn.Count -eq 0) {
+                $validationError.Add("Input object ${rowNumber} is missing ForecastedPercent or ForecastedPercent1-ForecastedPercent5.")
+                $rowNumber++
+                continue
+            }
+            $unsupportedThresholdColumn = @(
+                $propertyName |
+                    Where-Object {
+                        $_ -match '^(BudgetPercent|ForecastedPercent)(\d+)$' -and
+                        [int]$Matches[2] -gt 5
+                    }
+            )
+            if ($unsupportedThresholdColumn.Count -gt 0) {
+                $validationError.Add("Input object ${rowNumber} contains unsupported threshold property(ies): $($unsupportedThresholdColumn -join ', '). Maximum supported suffix is 5.")
+                $rowNumber++
+                continue
+            }
             $emailRecipient = @(
                 ([string]$row.EmailRecipient).Split(';') |
                     ForEach-Object { $_.Trim() } |
@@ -524,19 +563,19 @@ $Helpers = {
 
             # Require a non-empty recipient list, a supported alert type, and canonical Azure scope identifiers.
             if ($emailRecipient.Count -eq 0) {
-                $validationError.Add("Row ${rowNumber}: EmailRecipient must contain at least one semicolon-delimited email address.")
+                $validationError.Add("Input object ${rowNumber}: EmailRecipient must contain at least one semicolon-delimited email address.")
                 $rowIsValid = $false
             }
             if ($alertType -notin @('Budget', 'Anomaly')) {
-                $validationError.Add("Row ${rowNumber}: AlertType must be Budget or Anomaly.")
+                $validationError.Add("Input object ${rowNumber}: AlertType must be Budget or Anomaly.")
                 $rowIsValid = $false
             }
             if ($tenantId -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$') {
-                $validationError.Add("Row ${rowNumber}: TenantID must be a GUID.")
+                $validationError.Add("Input object ${rowNumber}: TenantID must be a GUID.")
                 $rowIsValid = $false
             }
             if ($subscriptionId -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$') {
-                $validationError.Add("Row ${rowNumber}: SubscriptionId must be a GUID.")
+                $validationError.Add("Input object ${rowNumber}: SubscriptionId must be a GUID.")
                 $rowIsValid = $false
             }
 
@@ -592,7 +631,13 @@ $Helpers = {
                 $forecastedThresholdText.Add($forecastedThresholdValue)
             }
 
-            # Apply alert-type-specific column requirements without interpreting SubscriptionName as an Azure lookup key.
+            # Require the subscription display name because it is the deterministic Budget-name fallback.
+            if ([string]::IsNullOrWhiteSpace($subscriptionName)) {
+                $validationError.Add("Input object ${rowNumber}: SubscriptionName cannot be blank.")
+                $rowIsValid = $false
+            }
+
+            # Apply alert-type-specific property requirements.
             if ($alertType -eq 'Budget') {
                 if (-not [int]::TryParse($budgetAmountText, [ref]$budgetAmountValue) -or $budgetAmountValue -lt 1) {
                     $validationError.Add("Row ${rowNumber}: BudgetAmount must be a positive whole number for Budget alerts.")
@@ -669,7 +714,7 @@ $Helpers = {
                         ActualPercent         = [int[]]$actualPercentValue.ToArray()
                         AlertName             = $alertName
                         BudgetAmount          = $budgetAmountValue
-                        CsvRowNumber          = $rowNumber
+                        InputIndex            = $rowNumber
                         EmailRecipient        = [string[]]$emailRecipient
                         ForecastedPercent     = [int[]]$forecastedPercentValue.ToArray()
                         HasActualPercent      = ($alertType -eq 'Budget')
@@ -686,7 +731,7 @@ $Helpers = {
         }
 
         if ($validationError.Count -gt 0) {
-            throw "CSV validation failed:`n - $($validationError -join "`n - ")"
+            throw "InputObject validation failed:`n - $($validationError -join "`n - ")"
         }
 
         return @($deploymentConfig)
@@ -719,10 +764,19 @@ $Helpers = {
             [string]$RuleType,
 
             [Parameter(Mandatory)]
-            [ValidateSet('Succeeded', 'Failed', 'Skipped')]
+            [ValidateSet('Previewed', 'Succeeded', 'Failed', 'Skipped')]
             [string]$Status,
 
-            [int]$CsvRowNumber = 0,
+            [int]$InputIndex = 0,
+
+            [ValidateSet('Deploy', 'Remove')]
+            [string]$Operation = 'Deploy',
+
+            [AllowEmptyString()]
+            [string]$TenantId = '',
+
+            [AllowEmptyString()]
+            [string]$ResourceName = '',
 
             [AllowEmptyString()]
             [string]$Error = ''
@@ -733,10 +787,13 @@ $Helpers = {
             SubscriptionName  = $Subscription.name
             SubscriptionId    = $Subscription.id
             SubscriptionState = $Subscription.state
+            TenantId          = $TenantId
             RuleType          = $RuleType
+            ResourceName      = $ResourceName
+            Operation         = $Operation
             Status            = $Status
             Error             = $Error
-            CsvRowNumber      = if ($CsvRowNumber -gt 0) { $CsvRowNumber } else { $null }
+            InputIndex        = if ($InputIndex -gt 0) { $InputIndex } else { $null }
         }
     }
 
@@ -754,7 +811,7 @@ $Helpers = {
             [Parameter(Mandatory)]
             [pscustomobject]$DeploymentConfig,
 
-            [int]$CsvRowNumber = 0
+            [int]$InputIndex = 0
         )
 
         # Create the shared module parameters and add the rule-specific values.
@@ -771,8 +828,11 @@ $Helpers = {
         }
         else {
             $childParameter.AlertType = 'Budget'
-            if (-not [string]::IsNullOrWhiteSpace($DeploymentConfig.AlertName)) {
-                $childParameter.BudgetName = $DeploymentConfig.AlertName
+            $childParameter.BudgetName = if ([string]::IsNullOrWhiteSpace($DeploymentConfig.AlertName)) {
+                $DeploymentConfig.SubscriptionName
+            }
+            else {
+                $DeploymentConfig.AlertName
             }
             $childParameter.BudgetAmount = $DeploymentConfig.BudgetAmount
             $childParameter.EmailRecipient = $DeploymentConfig.EmailRecipient
@@ -791,8 +851,10 @@ $Helpers = {
             return New-DeploymentResult `
                 -Subscription $Subscription `
                 -RuleType $RuleType `
-                -Status 'Succeeded' `
-                -CsvRowNumber $CsvRowNumber
+                -Status $(if ($WhatIfPreference) { 'Previewed' } else { 'Succeeded' }) `
+                -InputIndex $InputIndex `
+                -TenantId $DeploymentConfig.TenantId `
+                -ResourceName $(if ($RuleType -eq 'BudgetAlert') { $childParameter.BudgetName } else { 'SubscriptionAnomalyAlert' })
         }
         catch {
             # Record a child failure and allow the remaining rules and subscriptions to continue.
@@ -800,7 +862,9 @@ $Helpers = {
                 -Subscription $Subscription `
                 -RuleType $RuleType `
                 -Status 'Failed' `
-                -CsvRowNumber $CsvRowNumber `
+                -InputIndex $InputIndex `
+                -TenantId $DeploymentConfig.TenantId `
+                -ResourceName $(if ($RuleType -eq 'BudgetAlert') { $childParameter.BudgetName } else { 'SubscriptionAnomalyAlert' }) `
                 -Error $_.Exception.Message
         }
     }
@@ -845,8 +909,8 @@ $Helpers = {
         }
     }
 
-    function Invoke-CsvCostAlertDeployment {
-        # Deploy each tenant group independently so one tenant or remote failure does not stop later rows.
+    function Invoke-ConfiguredCostAlertDeployment {
+        # Deploy each tenant group independently so one tenant or remote failure does not stop later objects.
         [CmdletBinding()]
         param(
             [Parameter(Mandatory)]
@@ -905,7 +969,9 @@ $Helpers = {
                             -Subscription $subscription `
                             -RuleType $currentDeploymentConfig.RuleType `
                             -Status 'Failed' `
-                            -CsvRowNumber $currentDeploymentConfig.CsvRowNumber `
+                            -InputIndex $currentDeploymentConfig.InputIndex `
+                            -TenantId $currentDeploymentConfig.TenantId `
+                            -ResourceName $(if ($currentDeploymentConfig.RuleType -eq 'BudgetAlert') { if ([string]::IsNullOrWhiteSpace($currentDeploymentConfig.AlertName)) { $currentDeploymentConfig.SubscriptionName } else { $currentDeploymentConfig.AlertName } } else { 'SubscriptionAnomalyAlert' }) `
                             -Error $_.Exception.Message)
                     }
                     continue
@@ -916,7 +982,7 @@ $Helpers = {
                 foreach ($currentDeploymentConfig in $tenantDeploymentConfig) {
                     if (-not $subscriptionValidationError.ContainsKey($currentDeploymentConfig.SubscriptionId)) {
                         try {
-                            Confirm-CsvTenantSubscription `
+                            Confirm-InputTenantSubscription `
                                 -TenantId $currentDeploymentConfig.TenantId `
                                 -SubscriptionId $currentDeploymentConfig.SubscriptionId
                             $subscriptionValidationError[$currentDeploymentConfig.SubscriptionId] = ''
@@ -927,7 +993,7 @@ $Helpers = {
                     }
                 }
 
-                # Convert verified CSV metadata into the subscription shape expected by the shared result formatter.
+                # Convert verified input metadata into the subscription shape expected by the shared result formatter.
                 foreach ($currentDeploymentConfig in $tenantDeploymentConfig) {
                     $subscription = [pscustomobject]@{
                         id    = $currentDeploymentConfig.SubscriptionId
@@ -941,7 +1007,9 @@ $Helpers = {
                             -Subscription $subscription `
                             -RuleType $currentDeploymentConfig.RuleType `
                             -Status 'Failed' `
-                            -CsvRowNumber $currentDeploymentConfig.CsvRowNumber `
+                            -InputIndex $currentDeploymentConfig.InputIndex `
+                            -TenantId $currentDeploymentConfig.TenantId `
+                            -ResourceName $(if ($currentDeploymentConfig.RuleType -eq 'BudgetAlert') { if ([string]::IsNullOrWhiteSpace($currentDeploymentConfig.AlertName)) { $currentDeploymentConfig.SubscriptionName } else { $currentDeploymentConfig.AlertName } } else { 'SubscriptionAnomalyAlert' }) `
                             -Error $validationError)
                         continue
                     }
@@ -950,12 +1018,312 @@ $Helpers = {
                         -Subscription $subscription `
                         -RuleType $currentDeploymentConfig.RuleType `
                         -DeploymentConfig $currentDeploymentConfig `
-                        -CsvRowNumber $currentDeploymentConfig.CsvRowNumber)
+                        -InputIndex $currentDeploymentConfig.InputIndex)
                 }
             }
         }
         finally {
             # Intentionally leave the Azure CLI context on the final processed tenant.
+        }
+    }
+
+    function Restore-SubscriptionContext {
+        # Restore the Azure CLI context that was active before viewing or removal.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [string]$SubscriptionId,
+
+            [AllowEmptyString()]
+            [string]$TenantId = ''
+        )
+
+        if (-not [string]::IsNullOrWhiteSpace($TenantId) -and
+            -not (Test-AzureCliTenant -TenantId $TenantId)) {
+            $null = az login `
+                --tenant $TenantId `
+                --subscription $SubscriptionId `
+                --only-show-errors `
+                --output none `
+                2>$null
+        }
+        else {
+            $null = az account set --subscription $SubscriptionId 2>$null
+        }
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Unable to restore Azure CLI subscription '$SubscriptionId'."
+        }
+    }
+
+    function Add-ViewMetadata {
+        # Attach operation and source-input metadata to module inventory records.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [psobject]$Record,
+
+            [Parameter(Mandatory)]
+            [ValidateSet('View', 'ViewAll')]
+            [string]$Operation,
+
+            [int[]]$InputIndex = @()
+        )
+
+        $Record | Add-Member -MemberType NoteProperty -Name Operation -Value $Operation -Force -PassThru |
+            Add-Member -MemberType NoteProperty -Name InputIndex -Value ([int[]]$InputIndex) -Force -PassThru
+    }
+
+    function New-ViewErrorResult {
+        # Create a structured inventory error when a target cannot be queried.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)]
+            [pscustomobject]$Target,
+
+            [Parameter(Mandatory)]
+            [string]$Error
+        )
+
+        [pscustomobject][ordered]@{
+            SubscriptionName     = $Target.SubscriptionName
+            SubscriptionId       = $Target.SubscriptionId
+            SubscriptionState    = 'Specified'
+            TenantId             = $Target.TenantId
+            RuleType             = 'ViewError'
+            Status               = 'Error'
+            ConfigurationSummary = ''
+            Operation             = 'View'
+            InputIndex           = [int[]]$Target.InputIndex
+            Error                = $Error
+        }
+    }
+
+    function Invoke-ConfiguredCostAlertView {
+        # Inventory each distinct configured subscription while preserving tenant routing.
+        [CmdletBinding()]
+        param([Parameter(Mandatory)][object[]]$DeploymentConfig)
+
+        $originalContext = Get-AzureCliContext
+        try {
+            foreach ($tenantGroup in @($DeploymentConfig | Group-Object -Property TenantId)) {
+                $tenantTargets = @(
+                    $tenantGroup.Group |
+                        Group-Object -Property SubscriptionId |
+                        ForEach-Object {
+                            $first = $_.Group[0]
+                            [pscustomobject]@{
+                                SubscriptionName = $first.SubscriptionName
+                                SubscriptionId   = $first.SubscriptionId
+                                TenantId         = $first.TenantId
+                                InputIndex       = [int[]]$_.Group.InputIndex
+                            }
+                        }
+                )
+
+                try {
+                    $tenantName = Get-AzureCliTenantName -TenantId $tenantGroup.Name
+                    $tenantDisplay = if ([string]::IsNullOrWhiteSpace($tenantName)) {
+                        "$($tenantGroup.Name) (name unavailable)"
+                    }
+                    else {
+                        "$($tenantGroup.Name) ($tenantName)"
+                    }
+                    if (Test-AzureCliTenant -TenantId $tenantGroup.Name) {
+                        Write-Host "Azure CLI is already signed in to tenant '$tenantDisplay'; reusing current credentials." -ForegroundColor Cyan
+                    }
+                    else {
+                        Write-Host "Azure sign-in required for tenant '$tenantDisplay'." -ForegroundColor Cyan
+                        Connect-AzureCliTenant `
+                            -TenantId $tenantGroup.Name `
+                            -SubscriptionId $tenantTargets[0].SubscriptionId
+                    }
+                }
+                catch {
+                    foreach ($target in $tenantTargets) {
+                        New-ViewErrorResult -Target $target -Error $_.Exception.Message
+                    }
+                    continue
+                }
+
+                $validationError = @{}
+                foreach ($target in $tenantTargets) {
+                    try {
+                        Confirm-InputTenantSubscription `
+                            -TenantId $target.TenantId `
+                            -SubscriptionId $target.SubscriptionId
+                        $validationError[$target.SubscriptionId] = ''
+                    }
+                    catch {
+                        $validationError[$target.SubscriptionId] = $_.Exception.Message
+                    }
+                }
+
+                foreach ($target in $tenantTargets) {
+                    if (-not [string]::IsNullOrWhiteSpace($validationError[$target.SubscriptionId])) {
+                        New-ViewErrorResult -Target $target -Error $validationError[$target.SubscriptionId]
+                        continue
+                    }
+
+                    try {
+                        $records = @(
+                            & (Get-Command -Name 'SubscriptionCostAlert\Get-SubscriptionCostAlert') `
+                                -SubscriptionId $target.SubscriptionId `
+                                -ErrorAction Stop
+                        )
+                        foreach ($record in $records) {
+                            Add-ViewMetadata `
+                                -Record $record `
+                                -Operation 'View' `
+                                -InputIndex $target.InputIndex
+                        }
+                    }
+                    catch {
+                        New-ViewErrorResult -Target $target -Error $_.Exception.Message
+                    }
+                }
+            }
+        }
+        finally {
+            # Restore the caller's complete Azure CLI context after any tenant switching.
+            Restore-SubscriptionContext `
+                -SubscriptionId $originalContext.SubscriptionId `
+                -TenantId $originalContext.TenantId
+        }
+    }
+
+    function Invoke-AllCostAlertView {
+        # Inventory every subscription alert visible in the logged-in tenant.
+        [CmdletBinding()]
+        param()
+
+        $records = @(
+            & (Get-Command -Name 'SubscriptionCostAlert\Get-SubscriptionCostAlert') `
+                -ErrorAction Stop
+        )
+        foreach ($record in $records) {
+            Add-ViewMetadata -Record $record -Operation 'ViewAll'
+        }
+    }
+
+    function New-RemovalResult {
+        # Create a consistent result object for one configured removal target.
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory)][pscustomobject]$Target,
+            [Parameter(Mandatory)][ValidateSet('Previewed', 'Succeeded', 'Failed', 'Cancelled')][string]$Status,
+            [AllowEmptyString()][string]$Error = ''
+        )
+
+        [pscustomobject][ordered]@{
+            SubscriptionName = $Target.SubscriptionName
+            SubscriptionId   = $Target.SubscriptionId
+            TenantId         = $Target.TenantId
+            RuleType         = $Target.RuleType
+            ResourceName     = $Target.ResourceName
+            Operation        = 'Remove'
+            Status           = $Status
+            Error            = $Error
+            InputIndex       = $Target.InputIndex
+        }
+    }
+
+    function Get-RemovalTarget {
+        # Translate each validated configuration object into its exact Azure resource target.
+        [CmdletBinding()]
+        param([Parameter(Mandatory)][object[]]$DeploymentConfig)
+
+        foreach ($config in $DeploymentConfig) {
+            [pscustomobject][ordered]@{
+                SubscriptionName = $config.SubscriptionName
+                SubscriptionId   = $config.SubscriptionId
+                TenantId         = $config.TenantId
+                RuleType         = $config.RuleType
+                ResourceName     = if ($config.RuleType -eq 'BudgetAlert') {
+                    if ([string]::IsNullOrWhiteSpace($config.AlertName)) { $config.SubscriptionName } else { $config.AlertName }
+                }
+                else { 'SubscriptionAnomalyAlert' }
+                InputIndex       = $config.InputIndex
+            }
+        }
+    }
+
+    function Invoke-ChildRemoval {
+        # Remove one exact configured alert and convert failures into a result object.
+        [CmdletBinding()]
+        param([Parameter(Mandatory)][pscustomobject]$Target)
+
+        $childParameter = @{
+            Confirm        = $false
+            ErrorAction    = 'Stop'
+            SubscriptionId = $Target.SubscriptionId
+            AlertType      = if ($Target.RuleType -eq 'BudgetAlert') { 'Budget' } else { 'Anomaly' }
+            WhatIf         = $false
+        }
+        if ($Target.RuleType -eq 'BudgetAlert') { $childParameter.BudgetName = $Target.ResourceName }
+        else { $childParameter.ActionName = $Target.ResourceName }
+
+        try {
+            & (Get-Command -Name 'SubscriptionCostAlert\Remove-SubscriptionCostAlert') @childParameter | Out-Host
+            New-RemovalResult -Target $Target -Status 'Succeeded'
+        }
+        catch {
+            New-RemovalResult -Target $Target -Status 'Failed' -Error $_.Exception.Message
+        }
+    }
+
+    function Invoke-CostAlertRemoval {
+        # Preview, confirm, authenticate, and remove the exact configured alerts.
+        [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+        param([Parameter(Mandatory)][object[]]$DeploymentConfig)
+
+        $targets = @(Get-RemovalTarget -DeploymentConfig $DeploymentConfig)
+        Write-Host 'The following configured Cost Management alerts are targeted for removal:'
+        $targets | Format-Table SubscriptionName, SubscriptionId, TenantId, RuleType, ResourceName, InputIndex -AutoSize | Out-Host
+
+        $approved = $PSCmdlet.ShouldProcess(
+            "$($targets.Count) configured Cost Management alerts across $($DeploymentConfig.Count) input objects",
+            'Remove'
+        )
+        if (-not $approved) {
+            $status = if ($WhatIfPreference) { 'Previewed' } else { 'Cancelled' }
+            foreach ($target in $targets) { New-RemovalResult -Target $target -Status $status }
+            return
+        }
+
+        $originalContext = Get-AzureCliContext
+        try {
+            foreach ($tenantGroup in @($targets | Group-Object TenantId)) {
+                $tenantTargets = @($tenantGroup.Group)
+                try {
+                    if (-not (Test-AzureCliTenant -TenantId $tenantGroup.Name)) {
+                        $tenantName = Get-AzureCliTenantName -TenantId $tenantGroup.Name
+                        $display = if ([string]::IsNullOrWhiteSpace($tenantName)) { "$($tenantGroup.Name) (name unavailable)" } else { "$($tenantGroup.Name) ($tenantName)" }
+                        Write-Host "Azure sign-in required for tenant '$display'." -ForegroundColor Cyan
+                        Connect-AzureCliTenant -TenantId $tenantGroup.Name -SubscriptionId $tenantTargets[0].SubscriptionId
+                    }
+                    $validation = @{}
+                    foreach ($target in $tenantTargets) {
+                        if (-not $validation.ContainsKey($target.SubscriptionId)) {
+                            try { Confirm-InputTenantSubscription -TenantId $target.TenantId -SubscriptionId $target.SubscriptionId; $validation[$target.SubscriptionId] = '' }
+                            catch { $validation[$target.SubscriptionId] = $_.Exception.Message }
+                        }
+                    }
+                    foreach ($target in $tenantTargets) {
+                        if (-not [string]::IsNullOrWhiteSpace($validation[$target.SubscriptionId])) { New-RemovalResult -Target $target -Status 'Failed' -Error $validation[$target.SubscriptionId] }
+                        else { Invoke-ChildRemoval -Target $target }
+                    }
+                }
+                catch {
+                    foreach ($target in $tenantTargets) { New-RemovalResult -Target $target -Status 'Failed' -Error $_.Exception.Message }
+                }
+            }
+        }
+        finally {
+            if ($null -ne $originalContext) {
+                Restore-SubscriptionContext `
+                    -SubscriptionId $originalContext.SubscriptionId `
+                    -TenantId $originalContext.TenantId
+            }
         }
     }
 }
@@ -965,6 +1333,11 @@ $Helpers = {
 # Run the workflow from the script directory and restore the caller's working directory.
 try {
     Push-Location -Path $PSScriptRoot
+    # Collect all pipeline objects so validation and confirmation cover the complete batch.
+    $pipelineObjects = @($input)
+    if ($pipelineObjects.Count -gt 0) {
+        $InputObject = [pscustomobject[]]$pipelineObjects
+    }
     & $Main
 }
 finally {

@@ -177,23 +177,20 @@ The budget workflow treats a not-found budget as an idempotent completed state.
 
 ## Multi-Subscription Scripts
 
-`Deploy-AllSubscriptionCostAlerts.ps1` discovers `Enabled` subscriptions in the
-current Azure CLI account and deploys the standard anomaly and budget alerts to
-each one. It returns structured results and continues after an individual rule
-failure:
+`Deploy-AllSubscriptionCostAlerts.ps1` accepts objects produced by `Import-Csv`
+and deploys the configured anomaly or budget alert for each object. It returns
+structured results and continues after an individual rule failure:
 
 ```powershell
 ./Deploy-AllSubscriptionCostAlerts.ps1 `
-    -EmailRecipient 'finops@contoso.com', 'owner@contoso.com' `
-    -BudgetAmount 1000 `
+    -InputObject (Import-Csv ./subscription-cost-alerts.csv) `
     -WhatIf
 ```
 
-For subscription-specific configuration, use the mutually exclusive `-CsvPath`
-mode. The CSV must contain `EmailRecipient`, `AlertType`, `SubscriptionId`,
-`SubscriptionName`, and `BudgetAmount`. An optional `AlertName` column selects
-the Azure budget name; when blank, the module uses the subscription-derived
-default. Budget rows must contain at least one
+The input objects must contain `EmailRecipient`, `AlertType`, `TenantID`,
+`SubscriptionId`, `SubscriptionName`, and `BudgetAmount`. An optional
+`AlertName` column selects the Azure budget name; when blank, `SubscriptionName`
+is used. Budget rows must contain at least one
 Actual threshold column (`BudgetPercent` or `BudgetPercent1`) and at least one
 Forecasted threshold column (`ForecastedPercent` or `ForecastedPercent1`). Add
 `BudgetPercent2` through `BudgetPercent5` and
@@ -202,57 +199,53 @@ The unsuffixed columns and the `1` columns are aliases for the first threshold
 and must not contain conflicting values. Azure Cost budgets support up to five
 Actual and five Forecasted notifications per budget. Separate multiple
 recipients in one `EmailRecipient` cell with semicolons. `SubscriptionName` is
-optional report-only metadata; `SubscriptionId` identifies the Azure target.
+required and is the default Budget resource name; `SubscriptionId` identifies
+the Azure target.
 Budget rows require positive threshold values, while Anomaly rows must leave
 `BudgetAmount` and all threshold columns blank.
 
 ```csv
-EmailRecipient,AlertType,SubscriptionId,SubscriptionName,AlertName,BudgetAmount,BudgetPercent,ForecastedPercent,BudgetPercent2,ForecastedPercent2
-finops@contoso.com;owner@contoso.com,Budget,00000000-0000-0000-0000-000000000000,Engineering,engineering-monthly-budget,1000,80,90,120,110
-finops@contoso.com,Anomaly,11111111-1111-1111-1111-111111111111,Shared Services,,,,,,
+EmailRecipient,AlertType,TenantID,SubscriptionId,SubscriptionName,AlertName,BudgetAmount,BudgetPercent,ForecastedPercent,BudgetPercent2,ForecastedPercent2
+finops@contoso.com;owner@contoso.com,Budget,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa,00000000-0000-0000-0000-000000000000,Engineering,engineering-monthly-budget,1000,80,90,120,110
+finops@contoso.com,Anomaly,bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb,11111111-1111-1111-1111-111111111111,Shared Services,,,,,,
 ```
 
-Preview every requested CSV deployment before applying it:
+Preview every requested deployment before applying it:
 
 ```powershell
-./Deploy-AllSubscriptionCostAlerts.ps1 `
-    -CsvPath ./subscription-cost-alerts.csv `
+Import-Csv ./subscription-cost-alerts.csv |
+    ./Deploy-AllSubscriptionCostAlerts.ps1 `
     -WhatIf
 ```
 
-`Remove-AllSubscriptionCostAlerts.ps1` removes the standard budget named after
-each subscription and the `SubscriptionAnomalyAlert` action. Supply either a
-direct ID array or a tenant-aware CSV; the parameter sets are mutually
-exclusive. The script previews every target, requests one high-impact
-confirmation for a live cleanup, continues after independent failures, and
-supports `-WhatIf`.
-
-For direct IDs, Azure CLI refreshes account discovery to resolve each
-subscription name and tenant before removal:
+Add `-Remove` to remove exactly the configured resource represented by each
+input object. Removal previews every target, requests one high-impact
+confirmation for a live cleanup, continues after independent failures, restores
+the original Azure CLI subscription, and supports `-WhatIf`:
 
 ```powershell
-./Remove-AllSubscriptionCostAlerts.ps1 `
-    -SubscriptionId `
-        '00000000-0000-0000-0000-000000000000',
-        '11111111-1111-1111-1111-111111111111' `
+Import-Csv ./subscription-cost-alerts.csv |
+    ./Deploy-AllSubscriptionCostAlerts.ps1 `
+    -Remove `
     -WhatIf
 ```
 
-For explicitly tenant-scoped removal, the CSV must begin with the columns
-`SubscriptionName,SubscriptionId,TenantID`. `SubscriptionName` is the budget
-resource name to remove, and the script verifies that each ID belongs to its
-declared tenant after authentication:
-
-```csv
-SubscriptionName,SubscriptionId,TenantID
-Engineering,00000000-0000-0000-0000-000000000000,aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
-Shared Services,11111111-1111-1111-1111-111111111111,bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb
-```
+Use `-View` to inventory the current alert configuration for each configured
+subscription. The input uses the same full object shape as deployment and
+removal:
 
 ```powershell
-./Remove-AllSubscriptionCostAlerts.ps1 `
-    -CsvPath ./subscription-cost-alert-removals.csv `
-    -WhatIf
+Import-Csv ./subscription-cost-alerts.csv |
+    Where-Object { $_.AlertType -eq 'Budget' } |
+    ./Deploy-AllSubscriptionCostAlerts.ps1 `
+    -View
+```
+
+Use `-ViewAll` without input objects to inventory every subscription alert
+visible in the currently logged-in tenant:
+
+```powershell
+./Deploy-AllSubscriptionCostAlerts.ps1 -ViewAll
 ```
 
 ## Billing Subscription Inventory
