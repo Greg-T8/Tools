@@ -1,0 +1,1743 @@
+{
+  "url": "https://www.youtube.com/watch?v=10PbGbTUSAg",
+  "uploadDate": "20210503",
+  "channel": "freeCodeCamp.org",
+  "duration": 40585,
+  "chaptersSource": "description",
+  "chapters": [
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 0,
+      "title": "Course Contents",
+      "endTime": 0,
+      "children": {
+        "level": 2,
+        "isSection": false,
+        "startTime": 0,
+        "title": "Getting Started",
+        "endTime": 1185,
+        "children": [],
+        "timestamp": "00:00"
+      },
+      "timestamp": "00:00"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 1185,
+      "title": "Azure AD",
+      "endTime": 1185,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1185,
+          "title": "Intro",
+          "endTime": 1303,
+          "children": [],
+          "timestamp": "19:45"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1303,
+          "title": "Use Cases",
+          "endTime": 1364,
+          "children": [],
+          "timestamp": "21:43"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1364,
+          "title": "AD vs AAD",
+          "endTime": 1417,
+          "children": [],
+          "timestamp": "22:44"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1417,
+          "title": "Terminology",
+          "endTime": 1554,
+          "children": [],
+          "timestamp": "23:37"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1554,
+          "title": "Tenant",
+          "endTime": 1602,
+          "children": [],
+          "timestamp": "25:54"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1602,
+          "title": "AD DS",
+          "endTime": 1671,
+          "children": [],
+          "timestamp": "26:42"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1671,
+          "title": "AD Connect",
+          "endTime": 1744,
+          "children": [],
+          "timestamp": "27:51"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1744,
+          "title": "Users",
+          "endTime": 1804,
+          "children": [],
+          "timestamp": "29:04"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1804,
+          "title": "Groups",
+          "endTime": 1853,
+          "children": [],
+          "timestamp": "30:04"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1853,
+          "title": "Assign Access Rights",
+          "endTime": 1898,
+          "children": [],
+          "timestamp": "30:53"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1898,
+          "title": "External Identities",
+          "endTime": 1937,
+          "children": [],
+          "timestamp": "31:38"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1937,
+          "title": "Create a Tenant",
+          "endTime": 2114,
+          "children": [],
+          "timestamp": "32:17"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2114,
+          "title": "Upgrade License",
+          "endTime": 2278,
+          "children": [],
+          "timestamp": "35:14"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2278,
+          "title": "User and Groups",
+          "endTime": 2499,
+          "children": [],
+          "timestamp": "37:58"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2499,
+          "title": "Guest Users",
+          "endTime": 2633,
+          "children": [],
+          "timestamp": "41:39"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2633,
+          "title": "Mass Import",
+          "endTime": 2805,
+          "children": [],
+          "timestamp": "43:53"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2805,
+          "title": "MFA",
+          "endTime": 3051,
+          "children": [],
+          "timestamp": "46:45"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 3051,
+          "title": "Self Service Rest Password",
+          "endTime": 3202,
+          "children": [],
+          "timestamp": "50:51"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 3202,
+          "title": "AD CheatSheet",
+          "endTime": 3451,
+          "children": [],
+          "timestamp": "53:22"
+        }
+      ],
+      "timestamp": "19:45"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 3451,
+      "title": "AD Device Management",
+      "endTime": 3614,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 3451,
+          "title": "Intro to Device Management",
+          "endTime": 3451,
+          "children": [],
+          "timestamp": "57:31"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 3614,
+          "title": "AD Registered Devices",
+          "endTime": 3717,
+          "children": [],
+          "timestamp": "1:00:14"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 3717,
+          "title": "Windows Hello",
+          "endTime": 3751,
+          "children": [],
+          "timestamp": "1:01:57"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 3751,
+          "title": "MDM and MAM",
+          "endTime": 3856,
+          "children": [],
+          "timestamp": "1:02:31"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 3856,
+          "title": "EMS",
+          "endTime": 3910,
+          "children": [],
+          "timestamp": "1:04:16"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 3910,
+          "title": "MS Authenticator App",
+          "endTime": 3950,
+          "children": [],
+          "timestamp": "1:05:10"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 3950,
+          "title": "AD Joined Devices",
+          "endTime": 4055,
+          "children": [],
+          "timestamp": "1:05:50"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4055,
+          "title": "FIDO2 and Security Keys",
+          "endTime": 4181,
+          "children": [],
+          "timestamp": "1:07:35"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4181,
+          "title": "Hybrid AD Joined Devices",
+          "endTime": 4284,
+          "children": [],
+          "timestamp": "1:09:41"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4284,
+          "title": "Windows Autopilot",
+          "endTime": 4339,
+          "children": [],
+          "timestamp": "1:11:24"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4339,
+          "title": "Device Management Cheatsheet",
+          "endTime": 4418,
+          "children": [],
+          "timestamp": "1:12:19"
+        }
+      ],
+      "timestamp": "57:31"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 4418,
+      "title": "Roles",
+      "endTime": 4472,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4418,
+          "title": "Type of Roles",
+          "endTime": 4418,
+          "children": [],
+          "timestamp": "1:13:38"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4472,
+          "title": "IAM Access Controls",
+          "endTime": 4564,
+          "children": [],
+          "timestamp": "1:14:32"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4564,
+          "title": "Classic Administrator",
+          "endTime": 4634,
+          "children": [],
+          "timestamp": "1:16:04"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4634,
+          "title": "RBAC",
+          "endTime": 4806,
+          "children": [],
+          "timestamp": "1:17:14"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4806,
+          "title": "AD Roles",
+          "endTime": 4890,
+          "children": [],
+          "timestamp": "1:20:06"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4890,
+          "title": "Roles",
+          "endTime": 5061,
+          "children": [],
+          "timestamp": "1:21:30"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5061,
+          "title": "Policies vs RBAC",
+          "endTime": 5135,
+          "children": [],
+          "timestamp": "1:24:21"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5135,
+          "title": "AD Roles vs RBAC",
+          "endTime": 5210,
+          "children": [],
+          "timestamp": "1:25:35"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5210,
+          "title": "Roles CheatSheet",
+          "endTime": 5312,
+          "children": [],
+          "timestamp": "1:26:50"
+        }
+      ],
+      "timestamp": "1:13:38"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 5312,
+      "title": "Azure Policies",
+      "endTime": 5406,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5312,
+          "title": "Intro",
+          "endTime": 5312,
+          "children": [],
+          "timestamp": "1:28:32"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5406,
+          "title": "Non Compliant Resources",
+          "endTime": 5435,
+          "children": [],
+          "timestamp": "1:30:06"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5435,
+          "title": "Policy Definition File",
+          "endTime": 5685,
+          "children": [],
+          "timestamp": "1:30:35"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5685,
+          "title": "Configure Policy",
+          "endTime": 6066,
+          "children": [],
+          "timestamp": "1:34:45"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6066,
+          "title": "Policies CheatSheet",
+          "endTime": 6114,
+          "children": [],
+          "timestamp": "1:41:06"
+        }
+      ],
+      "timestamp": "1:28:32"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 6114,
+      "title": "ARM",
+      "endTime": 6114,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6114,
+          "title": "Intro",
+          "endTime": 6198,
+          "children": [],
+          "timestamp": "1:41:54"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6198,
+          "title": "Use Case",
+          "endTime": 6266,
+          "children": [],
+          "timestamp": "1:43:18"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6266,
+          "title": "Scoping",
+          "endTime": 6354,
+          "children": [],
+          "timestamp": "1:44:26"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6354,
+          "title": "Subscriptions",
+          "endTime": 6420,
+          "children": [],
+          "timestamp": "1:45:54"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6420,
+          "title": "Management Groups",
+          "endTime": 6485,
+          "children": [],
+          "timestamp": "1:47:00"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6485,
+          "title": "Resource Groups",
+          "endTime": 6520,
+          "children": [],
+          "timestamp": "1:48:05"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6520,
+          "title": "Resource Providers",
+          "endTime": 6589,
+          "children": [],
+          "timestamp": "1:48:40"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6589,
+          "title": "Resource Tags",
+          "endTime": 6684,
+          "children": [],
+          "timestamp": "1:49:49"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6684,
+          "title": "Resource Locks",
+          "endTime": 6724,
+          "children": [],
+          "timestamp": "1:51:24"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6724,
+          "title": "Blueprints",
+          "endTime": 6846,
+          "children": [],
+          "timestamp": "1:52:04"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6846,
+          "title": "Moving Resources",
+          "endTime": 7600,
+          "children": [],
+          "timestamp": "1:54:06"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 7600,
+          "title": "ARM CheatSheet",
+          "endTime": 7738,
+          "children": [],
+          "timestamp": "2:06:40"
+        }
+      ],
+      "timestamp": "1:41:54"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 7738,
+      "title": "ARM Templates",
+      "endTime": 7738,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 7738,
+          "title": "Intro to ARM Templates",
+          "endTime": 7913,
+          "children": [],
+          "timestamp": "2:08:58"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 7913,
+          "title": "ARM Template Skeleton",
+          "endTime": 7995,
+          "children": [],
+          "timestamp": "2:11:53"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 7995,
+          "title": "ARM Template Resources",
+          "endTime": 8072,
+          "children": [],
+          "timestamp": "2:13:15"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 8072,
+          "title": "ARM Template Parameters",
+          "endTime": 8162,
+          "children": [],
+          "timestamp": "2:14:32"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 8162,
+          "title": "ARM Template Functions",
+          "endTime": 8262,
+          "children": [],
+          "timestamp": "2:16:02"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 8262,
+          "title": "ARM Template Variables",
+          "endTime": 8324,
+          "children": [],
+          "timestamp": "2:17:42"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 8324,
+          "title": "ARM Template Output",
+          "endTime": 8376,
+          "children": [],
+          "timestamp": "2:18:44"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 8376,
+          "title": "Launch an ARM Template",
+          "endTime": 9012,
+          "children": [],
+          "timestamp": "2:19:36"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 9012,
+          "title": "ARM Template CheatSheet",
+          "endTime": 9124,
+          "children": [],
+          "timestamp": "2:30:12"
+        }
+      ],
+      "timestamp": "2:08:58"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 9124,
+      "title": "Storage Accounts",
+      "endTime": 9124,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 9124,
+          "title": "Intro to Storage Accounts",
+          "endTime": 9228,
+          "children": [],
+          "timestamp": "2:32:04"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 9228,
+          "title": "Storage Comparison",
+          "endTime": 9349,
+          "children": [],
+          "timestamp": "2:33:48"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 9349,
+          "title": "Core Storage Services",
+          "endTime": 9463,
+          "children": [],
+          "timestamp": "2:35:49"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 9463,
+          "title": "Performance Tiers",
+          "endTime": 9591,
+          "children": [],
+          "timestamp": "2:37:43"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 9591,
+          "title": "Access Tiers",
+          "endTime": 9817,
+          "children": [],
+          "timestamp": "2:39:51"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 9817,
+          "title": "Replication Data Redundancy",
+          "endTime": 9930,
+          "children": [],
+          "timestamp": "2:43:37"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 9930,
+          "title": "LRS ZRS",
+          "endTime": 10021,
+          "children": [],
+          "timestamp": "2:45:30"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10021,
+          "title": "GRS GZRS",
+          "endTime": 10142,
+          "children": [],
+          "timestamp": "2:47:01"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10142,
+          "title": "RAGRS_RA GZRS",
+          "endTime": 10184,
+          "children": [],
+          "timestamp": "2:49:02"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10184,
+          "title": "Intro to Blob",
+          "endTime": 10251,
+          "children": [],
+          "timestamp": "2:49:44"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10251,
+          "title": "Blob Types",
+          "endTime": 10305,
+          "children": [],
+          "timestamp": "2:50:51"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10305,
+          "title": "Blob Moving Data",
+          "endTime": 10370,
+          "children": [],
+          "timestamp": "2:51:45"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10370,
+          "title": "Intro to Files",
+          "endTime": 10445,
+          "children": [],
+          "timestamp": "2:52:50"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10445,
+          "title": "Files Use Cases",
+          "endTime": 10651,
+          "children": [],
+          "timestamp": "2:54:05"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10651,
+          "title": "Files Feature",
+          "endTime": 10881,
+          "children": [],
+          "timestamp": "2:57:31"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10881,
+          "title": "File Sync",
+          "endTime": 10941,
+          "children": [],
+          "timestamp": "3:01:21"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10941,
+          "title": "Storage Explorer",
+          "endTime": 10975,
+          "children": [],
+          "timestamp": "3:02:21"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10975,
+          "title": "AZCopy",
+          "endTime": 11082,
+          "children": [],
+          "timestamp": "3:02:55"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 11082,
+          "title": "Import Export Service",
+          "endTime": 11230,
+          "children": [],
+          "timestamp": "3:04:42"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 11230,
+          "title": "SAS",
+          "endTime": 11409,
+          "children": [],
+          "timestamp": "3:07:10"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 11409,
+          "title": "Use AZCopy to copy files to Storage Accounts",
+          "endTime": 12374,
+          "children": [],
+          "timestamp": "3:10:09"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 12374,
+          "title": "Create a File Share with Files",
+          "endTime": 13042,
+          "children": [],
+          "timestamp": "3:26:14"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 13042,
+          "title": "Setup Files Sync",
+          "endTime": 14071,
+          "children": [],
+          "timestamp": "3:37:22"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 14071,
+          "title": "Storage Accounts CheatSheet",
+          "endTime": 14542,
+          "children": [],
+          "timestamp": "3:54:31"
+        }
+      ],
+      "timestamp": "2:32:04"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 14542,
+      "title": "VMs",
+      "endTime": 14542,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 14542,
+          "title": "Intro",
+          "endTime": 14715,
+          "children": [],
+          "timestamp": "4:02:22"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 14715,
+          "title": "Operation Systems",
+          "endTime": 14821,
+          "children": [],
+          "timestamp": "4:05:15"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 14821,
+          "title": "Cloud Init",
+          "endTime": 14935,
+          "children": [],
+          "timestamp": "4:07:01"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 14935,
+          "title": "Sizes",
+          "endTime": 15135,
+          "children": [],
+          "timestamp": "4:08:55"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 15135,
+          "title": "ACUs",
+          "endTime": 15228,
+          "children": [],
+          "timestamp": "4:12:15"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 15228,
+          "title": "MobileApp",
+          "endTime": 15278,
+          "children": [],
+          "timestamp": "4:13:48"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 15278,
+          "title": "VM Generations",
+          "endTime": 15446,
+          "children": [],
+          "timestamp": "4:14:38"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 15446,
+          "title": "3 Ways To Connect",
+          "endTime": 15569,
+          "children": [],
+          "timestamp": "4:17:26"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 15569,
+          "title": "SSH",
+          "endTime": 15641,
+          "children": [],
+          "timestamp": "4:19:29"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 15641,
+          "title": "RDP",
+          "endTime": 15685,
+          "children": [],
+          "timestamp": "4:20:41"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 15685,
+          "title": "Bastion",
+          "endTime": 15837,
+          "children": [],
+          "timestamp": "4:21:25"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 15837,
+          "title": "Windows Vs Linux",
+          "endTime": 15994,
+          "children": [],
+          "timestamp": "4:23:57"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 15994,
+          "title": "Update Management",
+          "endTime": 16105,
+          "children": [],
+          "timestamp": "4:26:34"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 16105,
+          "title": "Create a Bastion",
+          "endTime": 16403,
+          "children": [],
+          "timestamp": "4:28:25"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 16403,
+          "title": "Create a Windows VM and RDP",
+          "endTime": 16733,
+          "children": [],
+          "timestamp": "4:33:23"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 16733,
+          "title": "Create a Linux VM and SSH",
+          "endTime": 17595,
+          "children": [],
+          "timestamp": "4:38:53"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 17595,
+          "title": "VM Monitoring",
+          "endTime": 19675,
+          "children": [],
+          "timestamp": "4:53:15"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 19675,
+          "title": "VM CheatSheets",
+          "endTime": 19885,
+          "children": [],
+          "timestamp": "5:27:55"
+        }
+      ],
+      "timestamp": "4:02:22"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 19885,
+      "title": "Disks",
+      "endTime": 19885,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 19885,
+          "title": "Intro",
+          "endTime": 19976,
+          "children": [],
+          "timestamp": "5:31:25"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 19976,
+          "title": "Encryption",
+          "endTime": 20041,
+          "children": [],
+          "timestamp": "5:32:56"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 20041,
+          "title": "Disk Roles",
+          "endTime": 20142,
+          "children": [],
+          "timestamp": "5:34:01"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 20142,
+          "title": "Managed Disk Snapshots Managed Custom Image",
+          "endTime": 20227,
+          "children": [],
+          "timestamp": "5:35:42"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 20227,
+          "title": "Disk Types",
+          "endTime": 20435,
+          "children": [],
+          "timestamp": "5:37:07"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 20435,
+          "title": "Bursting",
+          "endTime": 20508,
+          "children": [],
+          "timestamp": "5:40:35"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 20508,
+          "title": "Attaching Partitioning and Mounting a Disk",
+          "endTime": 21696,
+          "children": [],
+          "timestamp": "5:41:48"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 21696,
+          "title": "Disks CheatSheet",
+          "endTime": 21980,
+          "children": [],
+          "timestamp": "6:01:36"
+        }
+      ],
+      "timestamp": "5:31:25"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 21980,
+      "title": "Application Gateway",
+      "endTime": 21980,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 21980,
+          "title": "Intro",
+          "endTime": 22127,
+          "children": [],
+          "timestamp": "6:06:20"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 22127,
+          "title": "Routing Rules",
+          "endTime": 22303,
+          "children": [],
+          "timestamp": "6:08:47"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 22303,
+          "title": "AGW CheatSheet",
+          "endTime": 22400,
+          "children": [],
+          "timestamp": "6:11:43"
+        }
+      ],
+      "timestamp": "6:06:20"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 22400,
+      "title": "Scale Sets",
+      "endTime": 22458,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 22400,
+          "title": "Intro to Scale Sets",
+          "endTime": 22400,
+          "children": [],
+          "timestamp": "6:13:20"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 22458,
+          "title": "Associate a Load Balancer",
+          "endTime": 22524,
+          "children": [],
+          "timestamp": "6:14:18"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 22524,
+          "title": "Scaling Policy",
+          "endTime": 22731,
+          "children": [],
+          "timestamp": "6:15:24"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 22731,
+          "title": "Health Monitoring",
+          "endTime": 22818,
+          "children": [],
+          "timestamp": "6:18:51"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 22818,
+          "title": "Advanced Features",
+          "endTime": 22882,
+          "children": [],
+          "timestamp": "6:20:18"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 22882,
+          "title": "Scale Sets CheatSheet",
+          "endTime": 22986,
+          "children": [],
+          "timestamp": "6:21:22"
+        }
+      ],
+      "timestamp": "6:13:20"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 22986,
+      "title": "App Service",
+      "endTime": 22986,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 22986,
+          "title": "Intro",
+          "endTime": 23102,
+          "children": [],
+          "timestamp": "6:23:06"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 23102,
+          "title": "Runtimes",
+          "endTime": 23192,
+          "children": [],
+          "timestamp": "6:25:02"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 23192,
+          "title": "Custom Containers",
+          "endTime": 23235,
+          "children": [],
+          "timestamp": "6:26:32"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 23235,
+          "title": "Deployment Slots",
+          "endTime": 23292,
+          "children": [],
+          "timestamp": "6:27:15"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 23292,
+          "title": "App Service Environment",
+          "endTime": 23449,
+          "children": [],
+          "timestamp": "6:28:12"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 23449,
+          "title": "Deployment",
+          "endTime": 23693,
+          "children": [],
+          "timestamp": "6:30:49"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 23693,
+          "title": "App Service Plan",
+          "endTime": 23891,
+          "children": [],
+          "timestamp": "6:34:53"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 23891,
+          "title": "WebJobs",
+          "endTime": 23977,
+          "children": [],
+          "timestamp": "6:38:11"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 23977,
+          "title": "Configure and Deploy App Service",
+          "endTime": 24532,
+          "children": [],
+          "timestamp": "6:39:37"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 24532,
+          "title": "Trigger a Deploy via Github Actions",
+          "endTime": 24984,
+          "children": [],
+          "timestamp": "6:48:52"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 24984,
+          "title": "Create Deployment Slots",
+          "endTime": 25664,
+          "children": [],
+          "timestamp": "6:56:24"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 25664,
+          "title": "Scaling App Service",
+          "endTime": 26042,
+          "children": [],
+          "timestamp": "7:07:44"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 26042,
+          "title": "App Services CheatSheet",
+          "endTime": 26213,
+          "children": [],
+          "timestamp": "7:14:02"
+        }
+      ],
+      "timestamp": "6:23:06"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 26213,
+      "title": "Availability Follow Along",
+      "endTime": 26213,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 26213,
+          "title": "Backup VM using Images",
+          "endTime": 26607,
+          "children": [],
+          "timestamp": "7:16:53"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 26607,
+          "title": "Review Availability Sets",
+          "endTime": 26763,
+          "children": [],
+          "timestamp": "7:23:27"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 26763,
+          "title": "Create a Scale Sets",
+          "endTime": 27067,
+          "children": [],
+          "timestamp": "7:26:03"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 27067,
+          "title": "Create an Application Gateway",
+          "endTime": 27456,
+          "children": [],
+          "timestamp": "7:31:07"
+        }
+      ],
+      "timestamp": "7:16:53"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 27456,
+      "title": "Monitor",
+      "endTime": 27456,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 27456,
+          "title": "Intro",
+          "endTime": 27486,
+          "children": [],
+          "timestamp": "7:37:36"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 27486,
+          "title": "The Pillars of Observability",
+          "endTime": 27558,
+          "children": [],
+          "timestamp": "7:38:06"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 27558,
+          "title": "Anatomy of Monitor",
+          "endTime": 27636,
+          "children": [],
+          "timestamp": "7:39:18"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 27636,
+          "title": "Sources Application",
+          "endTime": 27746,
+          "children": [],
+          "timestamp": "7:40:36"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 27746,
+          "title": "Sources Operation System",
+          "endTime": 27840,
+          "children": [],
+          "timestamp": "7:42:26"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 27840,
+          "title": "Sources Resources",
+          "endTime": 27897,
+          "children": [],
+          "timestamp": "7:44:00"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 27897,
+          "title": "Source Subscription",
+          "endTime": 27916,
+          "children": [],
+          "timestamp": "7:44:57"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 27916,
+          "title": "Sources Tenant",
+          "endTime": 27942,
+          "children": [],
+          "timestamp": "7:45:16"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 27942,
+          "title": "Sources Custom Sources",
+          "endTime": 27968,
+          "children": [],
+          "timestamp": "7:45:42"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 27968,
+          "title": "Data Stores",
+          "endTime": 28063,
+          "children": [],
+          "timestamp": "7:46:08"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 28063,
+          "title": "Log Analytics Workspaces",
+          "endTime": 28115,
+          "children": [],
+          "timestamp": "7:47:43"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 28115,
+          "title": "Log Analytics",
+          "endTime": 28152,
+          "children": [],
+          "timestamp": "7:48:35"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 28152,
+          "title": "Kusto",
+          "endTime": 28231,
+          "children": [],
+          "timestamp": "7:49:12"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 28231,
+          "title": "Kusto Entities",
+          "endTime": 28315,
+          "children": [],
+          "timestamp": "7:50:31"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 28315,
+          "title": "Scalar Data Types",
+          "endTime": 28473,
+          "children": [],
+          "timestamp": "7:51:55"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 28473,
+          "title": "Control Commands",
+          "endTime": 28551,
+          "children": [],
+          "timestamp": "7:54:33"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 28551,
+          "title": "Functions",
+          "endTime": 28650,
+          "children": [],
+          "timestamp": "7:55:51"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 28650,
+          "title": "Scalar Operators",
+          "endTime": 28775,
+          "children": [],
+          "timestamp": "7:57:30"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 28775,
+          "title": "Tabular Operators",
+          "endTime": 28871,
+          "children": [],
+          "timestamp": "7:59:35"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 28871,
+          "title": "Metrics Explorer",
+          "endTime": 28959,
+          "children": [],
+          "timestamp": "8:01:11"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 28959,
+          "title": "Alerts",
+          "endTime": 29062,
+          "children": [],
+          "timestamp": "8:02:39"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 29062,
+          "title": "Dashboards",
+          "endTime": 29104,
+          "children": [],
+          "timestamp": "8:04:22"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 29104,
+          "title": "Workbooks",
+          "endTime": 29181,
+          "children": [],
+          "timestamp": "8:05:04"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 29181,
+          "title": "Application Insights",
+          "endTime": 29394,
+          "children": [],
+          "timestamp": "8:06:21"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 29394,
+          "title": "Monitor CheatSheet",
+          "endTime": 29745,
+          "children": [],
+          "timestamp": "8:09:54"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 29745,
+          "title": "Backup",
+          "endTime": 30670,
+          "children": [],
+          "timestamp": "8:15:45"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 30670,
+          "title": "ACI",
+          "endTime": 31302,
+          "children": [],
+          "timestamp": "8:31:10"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 31302,
+          "title": "ACR",
+          "endTime": 31519,
+          "children": [],
+          "timestamp": "8:41:42"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 31519,
+          "title": "AKS",
+          "endTime": 33216,
+          "children": [],
+          "timestamp": "8:45:19"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 33216,
+          "title": "DNS",
+          "endTime": 34207,
+          "children": [],
+          "timestamp": "9:13:36"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 34207,
+          "title": "Networking",
+          "endTime": 39221,
+          "children": [],
+          "timestamp": "9:30:07"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 39221,
+          "title": "NSG",
+          "endTime": 39644,
+          "children": [],
+          "timestamp": "10:53:41"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 39644,
+          "title": "Virtual WAN",
+          "endTime": 40358,
+          "children": [],
+          "timestamp": "11:00:44"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 40358,
+          "title": "VNGs",
+          "endTime": null,
+          "children": [],
+          "timestamp": "11:12:38"
+        }
+      ],
+      "timestamp": "7:37:36"
+    }
+  ],
+  "title": "Azure Administrator Certification (AZ-104) - Full Course to PASS the Exam",
+  "description": "The Azure Administrator is the most popular Azure certification because it provides the broadest amount of practical knowledge to manage Azure infrastructure and it allows you to pivot into any career path for Azure-based roles. By the end of this full course taught by an expert trainer, you will be ready to take the exam for the Azure Administrator Certification - and pass!\n\n✏️ Course developed by Andrew Brown of ExamPro. Check out the ExamPro YouTube channel: https://www.youtube.com/ExamProChannel\n🔗 ExamPro Cloud Obsessed Certification Training: https://www.exampro.co\n\n⭐Course Contents⭐\n00:00 Getting Started\n\nAzure AD\n19:45 Intro\n21:43 Use Cases\n22:44 AD vs AAD\n23:37 Terminology\n25:54 Tenant\n26:42 AD DS\n27:51 AD Connect\n29:04 Users\n30:04 Groups\n30:53 Assign Access Rights\n31:38 External Identities\n32:17 Create a Tenant\n35:14 Upgrade License\n37:58 User and Groups\n41:39 Guest Users\n43:53 Mass Import\n46:45 MFA\n50:51 Self Service Rest Password\n53:22 AD CheatSheet\n\nAD Device Management\n57:31 Intro to Device Management\n1:00:14 AD Registered Devices\n1:01:57 Windows Hello\n1:02:31 MDM and MAM\n1:04:16 EMS\n1:05:10 MS Authenticator App\n1:05:50 AD Joined Devices\n1:07:35 FIDO2 and Security Keys\n1:09:41 Hybrid AD Joined Devices\n1:11:24 Windows Autopilot\n1:12:19 Device Management Cheatsheet\n\nRoles\n1:13:38 Type of Roles\n1:14:32 IAM Access Controls\n1:16:04 Classic Administrator\n1:17:14 RBAC\n1:20:06 AD Roles\n1:21:30 Roles\n1:24:21 Policies vs RBAC\n1:25:35 AD Roles vs RBAC\n1:26:50 Roles CheatSheet\n\nAzure Policies\n1:28:32 Intro\n1:30:06 Non Compliant Resources\n1:30:35 Policy Definition File\n1:34:45 Configure Policy\n1:41:06 Policies CheatSheet\n\nARM\n1:41:54 Intro\n1:43:18 Use Case\n1:44:26 Scoping\n1:45:54 Subscriptions\n1:47:00 Management Groups\n1:48:05 Resource Groups\n1:48:40 Resource Providers\n1:49:49 Resource Tags\n1:51:24 Resource Locks\n1:52:04 Blueprints\n1:54:06 Moving Resources\n2:06:40 ARM CheatSheet\n\nARM Templates\n2:08:58 Intro to ARM Templates\n2:11:53 ARM Template Skeleton\n2:13:15 ARM Template Resources\n2:14:32 ARM Template Parameters\n2:16:02 ARM Template Functions\n2:17:42 ARM Template Variables\n2:18:44 ARM Template Output\n2:19:36 Launch an ARM Template\n2:30:12 ARM Template CheatSheet\n\nStorage Accounts\n2:32:04 Intro to Storage Accounts\n2:33:48 Storage Comparison\n2:35:49 Core Storage Services\n2:37:43 Performance Tiers\n2:39:51 Access Tiers\n2:43:37 Replication Data Redundancy\n2:45:30 LRS ZRS\n2:47:01 GRS GZRS\n2:49:02 RAGRS_RA GZRS\n2:49:44 Intro to Blob\n2:50:51 Blob Types\n2:51:45 Blob Moving Data\n2:52:50 Intro to Files\n2:54:05 Files Use Cases\n2:57:31 Files Feature\n3:01:21 File Sync\n3:02:21 Storage Explorer\n3:02:55 AZCopy\n3:04:42 Import Export Service\n3:07:10 SAS\n3:10:09 Use AZCopy to copy files to Storage Accounts\n3:26:14 Create a File Share with Files\n3:37:22 Setup Files Sync\n3:54:31 Storage Accounts CheatSheet\n\nVMs\n4:02:22 Intro\n4:05:15 Operation Systems\n4:07:01 Cloud Init\n4:08:55 Sizes\n4:12:15 ACUs\n4:13:48 MobileApp\n4:14:38 VM Generations\n4:17:26 3 Ways To Connect\n4:19:29 SSH\n4:20:41 RDP\n4:21:25 Bastion\n4:23:57 Windows Vs Linux\n4:26:34 Update Management\n4:28:25 Create a Bastion\n4:33:23 Create a Windows VM and RDP\n4:38:53 Create a Linux VM and SSH\n4:53:15 VM Monitoring\n5:27:55 VM CheatSheets\n\nDisks\n5:31:25 Intro\n5:32:56 Encryption\n5:34:01 Disk Roles\n5:35:42 Managed Disk Snapshots Managed Custom Image\n5:37:07 Disk Types\n5:40:35 Bursting\n5:41:48 Attaching Partitioning and Mounting a Disk\n6:01:36 Disks CheatSheet\n\nApplication Gateway\n6:06:20 Intro\n6:08:47 Routing Rules\n6:11:43 AGW CheatSheet\n\nScale Sets\n6:13:20 Intro to Scale Sets\n6:14:18 Associate a Load Balancer\n6:15:24 Scaling Policy\n6:18:51 Health Monitoring\n6:20:18 Advanced Features\n6:21:22 Scale Sets CheatSheet\n\nApp Service\n6:23:06 Intro\n6:25:02 Runtimes\n6:26:32 Custom Containers\n6:27:15 Deployment Slots\n6:28:12 App Service Environment\n6:30:49 Deployment\n6:34:53 App Service Plan\n6:38:11 WebJobs\n6:39:37 Configure and Deploy App Service\n6:48:52 Trigger a Deploy via Github Actions\n6:56:24 Create Deployment Slots\n7:07:44 Scaling App Service\n7:14:02 App Services CheatSheet\n\nAvailability Follow Along\n7:16:53 Backup VM using Images\n7:23:27 Review Availability Sets\n7:26:03 Create a Scale Sets\n7:31:07 Create an Application Gateway\n\nMonitor\n7:37:36 Intro\n7:38:06 The Pillars of Observability\n7:39:18 Anatomy of Monitor\n7:40:36 Sources Application\n7:42:26 Sources Operation System\n7:44:00 Sources Resources\n7:44:57 Source Subscription\n7:45:16 Sources Tenant\n7:45:42 Sources Custom Sources\n7:46:08 Data Stores\n7:47:43 Log Analytics Workspaces\n7:48:35 Log Analytics\n7:49:12 Kusto\n7:50:31 Kusto Entities\n7:51:55 Scalar Data Types\n7:54:33 Control Commands\n7:55:51 Functions\n7:57:30 Scalar Operators\n7:59:35 Tabular Operators\n8:01:11 Metrics Explorer\n8:02:39 Alerts\n8:04:22 Dashboards\n8:05:04 Workbooks\n8:06:21 Application Insights\n8:09:54 Monitor CheatSheet\n\n8:15:45 Backup\n\n8:31:10 ACI\n\n8:41:42 ACR\n\n8:45:19 AKS\n\n9:13:36 DNS\n\n9:30:07 Networking\n\n10:53:41 NSG\n\n11:00:44 Virtual WAN\n\n11:12:38 VNGs"
+}

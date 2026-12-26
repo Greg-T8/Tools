@@ -1,0 +1,976 @@
+{
+  "url": "https://www.youtube.com/watch?v=hHjmr_YOqnU",
+  "uploadDate": "20240221",
+  "channel": "freeCodeCamp.org",
+  "duration": 15831,
+  "chaptersSource": "description",
+  "chapters": [
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 0,
+      "title": "Contents",
+      "endTime": 0,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 0,
+          "title": "Introduction to AI-900",
+          "endTime": 498,
+          "children": [],
+          "timestamp": "00:00:00"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 498,
+          "title": "Exam Guide Breakdown",
+          "endTime": 771,
+          "children": [],
+          "timestamp": "00:08:18"
+        }
+      ],
+      "timestamp": "00:00:00"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 771,
+      "title": "ML Introduction",
+      "endTime": 771,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 771,
+          "title": "Layers of Machine Learning",
+          "endTime": 839,
+          "children": [],
+          "timestamp": "00:12:51"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 839,
+          "title": "Key Elements of AI",
+          "endTime": 897,
+          "children": [],
+          "timestamp": "00:13:59"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 897,
+          "title": "DataSets",
+          "endTime": 997,
+          "children": [],
+          "timestamp": "00:14:57"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 997,
+          "title": "Labeling",
+          "endTime": 1063,
+          "children": [],
+          "timestamp": "00:16:37"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1063,
+          "title": "Supervised and Unsupervised Reinforcement",
+          "endTime": 1149,
+          "children": [],
+          "timestamp": "00:17:43"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1149,
+          "title": "Netural Networks and Deep Learning",
+          "endTime": 1285,
+          "children": [],
+          "timestamp": "00:19:09"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1285,
+          "title": "GPU",
+          "endTime": 1341,
+          "children": [],
+          "timestamp": "00:21:25"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1341,
+          "title": "CUDA",
+          "endTime": 1409,
+          "children": [],
+          "timestamp": "00:22:21"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1409,
+          "title": "Simple ML Pipeline",
+          "endTime": 1539,
+          "children": [],
+          "timestamp": "00:23:29"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1539,
+          "title": "Forecast vs Prediction",
+          "endTime": 1584,
+          "children": [],
+          "timestamp": "00:25:39"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1584,
+          "title": "Metrics",
+          "endTime": 1678,
+          "children": [],
+          "timestamp": "00:26:24"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1678,
+          "title": "Juypter Notebooks",
+          "endTime": 1753,
+          "children": [],
+          "timestamp": "00:27:58"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1753,
+          "title": "Regression",
+          "endTime": 1850,
+          "children": [],
+          "timestamp": "00:29:13"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1850,
+          "title": "Classification",
+          "endTime": 1904,
+          "children": [],
+          "timestamp": "00:30:50"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1904,
+          "title": "Clustering",
+          "endTime": 1949,
+          "children": [],
+          "timestamp": "00:31:44"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 1949,
+          "title": "Confusion Matrix",
+          "endTime": 2046,
+          "children": [],
+          "timestamp": "00:32:29"
+        }
+      ],
+      "timestamp": "00:12:51"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 2046,
+      "title": "Common AI Workloads",
+      "endTime": 2046,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2046,
+          "title": "Anomaly Detection AI",
+          "endTime": 2099,
+          "children": [],
+          "timestamp": "00:34:06"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2099,
+          "title": "Computer Vision AI",
+          "endTime": 2225,
+          "children": [],
+          "timestamp": "00:34:59"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2225,
+          "title": "Natural Language Processing AI",
+          "endTime": 2322,
+          "children": [],
+          "timestamp": "00:37:05"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2322,
+          "title": "Conversational AI",
+          "endTime": 2416,
+          "children": [],
+          "timestamp": "00:38:42"
+        }
+      ],
+      "timestamp": "00:34:06"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 2416,
+      "title": "Responsible AI",
+      "endTime": 2469,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2416,
+          "title": "Responsible AI",
+          "endTime": 2416,
+          "children": [],
+          "timestamp": "00:40:16"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2469,
+          "title": "Fairness",
+          "endTime": 2528,
+          "children": [],
+          "timestamp": "00:41:09"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2528,
+          "title": "Reliability and safety",
+          "endTime": 2580,
+          "children": [],
+          "timestamp": "00:42:08"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2580,
+          "title": "Privacy and security",
+          "endTime": 2625,
+          "children": [],
+          "timestamp": "00:43:00"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2625,
+          "title": "Inclusiveness",
+          "endTime": 2664,
+          "children": [],
+          "timestamp": "00:43:45"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2664,
+          "title": "Transparency",
+          "endTime": 2700,
+          "children": [],
+          "timestamp": "00:44:24"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2700,
+          "title": "Accountability",
+          "endTime": 2745,
+          "children": [],
+          "timestamp": "00:45:00"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2745,
+          "title": "Guidelines for Human AI Interaction",
+          "endTime": 2764,
+          "children": [],
+          "timestamp": "00:45:45"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 2764,
+          "title": "Follow Along Guidelines for Human AI Interaction",
+          "endTime": 3453,
+          "children": [],
+          "timestamp": "00:46:04"
+        }
+      ],
+      "timestamp": "00:40:16"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 3453,
+      "title": "Congitive Services",
+      "endTime": 3453,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 3453,
+          "title": "Azure Cognitive Services",
+          "endTime": 3581,
+          "children": [],
+          "timestamp": "00:57:33"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 3581,
+          "title": "Congitive API Key and Endpoint",
+          "endTime": 3608,
+          "children": [],
+          "timestamp": "00:59:41"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 3608,
+          "title": "Knowledge Mining",
+          "endTime": 3882,
+          "children": [],
+          "timestamp": "01:00:08"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 3882,
+          "title": "Face Service",
+          "endTime": 3990,
+          "children": [],
+          "timestamp": "01:04:42"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 3990,
+          "title": "Speech and Translate Service",
+          "endTime": 4084,
+          "children": [],
+          "timestamp": "01:06:30"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4084,
+          "title": "Text Analytics",
+          "endTime": 4262,
+          "children": [],
+          "timestamp": "01:08:04"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4262,
+          "title": "OCR Computer Vision",
+          "endTime": 4342,
+          "children": [],
+          "timestamp": "01:11:02"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4342,
+          "title": "Form Recognizer",
+          "endTime": 4488,
+          "children": [],
+          "timestamp": "01:12:22"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4488,
+          "title": "Form Recognizer Custom Models",
+          "endTime": 4534,
+          "children": [],
+          "timestamp": "01:14:48"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4534,
+          "title": "Form Recognizer Prebuilt Models",
+          "endTime": 4653,
+          "children": [],
+          "timestamp": "01:15:34"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4653,
+          "title": "LUIS",
+          "endTime": 4798,
+          "children": [],
+          "timestamp": "01:17:33"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 4798,
+          "title": "QnA Maker",
+          "endTime": 5059,
+          "children": [],
+          "timestamp": "01:19:58"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5059,
+          "title": "Azure Bot Service",
+          "endTime": 5205,
+          "children": [],
+          "timestamp": "01:24:19"
+        }
+      ],
+      "timestamp": "00:57:33"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 5205,
+      "title": "ML Studio",
+      "endTime": 5205,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5205,
+          "title": "Azure Machine Learning Service",
+          "endTime": 5290,
+          "children": [],
+          "timestamp": "01:26:45"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5290,
+          "title": "Studio Overview",
+          "endTime": 5379,
+          "children": [],
+          "timestamp": "01:28:10"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5379,
+          "title": "Studio Compute",
+          "endTime": 5448,
+          "children": [],
+          "timestamp": "01:29:39"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5448,
+          "title": "Studio Data Labeling",
+          "endTime": 5505,
+          "children": [],
+          "timestamp": "01:30:48"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5505,
+          "title": "Data Stores",
+          "endTime": 5554,
+          "children": [],
+          "timestamp": "01:31:45"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5554,
+          "title": "Datasets",
+          "endTime": 5624,
+          "children": [],
+          "timestamp": "01:32:34"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5624,
+          "title": "Experiments",
+          "endTime": 5656,
+          "children": [],
+          "timestamp": "01:33:44"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5656,
+          "title": "Pipelines",
+          "endTime": 5723,
+          "children": [],
+          "timestamp": "01:34:16"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5723,
+          "title": "ML Designer",
+          "endTime": 5767,
+          "children": [],
+          "timestamp": "01:35:23"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5767,
+          "title": "Model Registry",
+          "endTime": 5794,
+          "children": [],
+          "timestamp": "01:36:07"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5794,
+          "title": "Endpoints",
+          "endTime": 5870,
+          "children": [],
+          "timestamp": "01:36:34"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5870,
+          "title": "Notebooks",
+          "endTime": 5921,
+          "children": [],
+          "timestamp": "01:37:50"
+        }
+      ],
+      "timestamp": "01:26:45"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 5921,
+      "title": "AutoML",
+      "endTime": 5921,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 5921,
+          "title": "Introduction to AutoML",
+          "endTime": 6075,
+          "children": [],
+          "timestamp": "01:38:41"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6075,
+          "title": "Data Guard Rails",
+          "endTime": 6121,
+          "children": [],
+          "timestamp": "01:41:15"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6121,
+          "title": "Automatic Featurization",
+          "endTime": 6233,
+          "children": [],
+          "timestamp": "01:42:01"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6233,
+          "title": "Model Selection",
+          "endTime": 6297,
+          "children": [],
+          "timestamp": "01:43:53"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6297,
+          "title": "Explanation",
+          "endTime": 6351,
+          "children": [],
+          "timestamp": "01:44:57"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6351,
+          "title": "Primary Metrics",
+          "endTime": 6463,
+          "children": [],
+          "timestamp": "01:45:51"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6463,
+          "title": "Validation Type",
+          "endTime": 6494,
+          "children": [],
+          "timestamp": "01:47:43"
+        }
+      ],
+      "timestamp": "01:38:41"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 6494,
+      "title": "Custom Vision",
+      "endTime": 6494,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6494,
+          "title": "Introduction to Custom Vision",
+          "endTime": 6538,
+          "children": [],
+          "timestamp": "01:48:14"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6538,
+          "title": "Project Types and Domains",
+          "endTime": 6714,
+          "children": [],
+          "timestamp": "01:48:58"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6714,
+          "title": "Custom Vision Features",
+          "endTime": 6872,
+          "children": [],
+          "timestamp": "01:51:54"
+        }
+      ],
+      "timestamp": "01:48:14"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 6872,
+      "title": "Features of generative AI solutions",
+      "endTime": 6872,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 6872,
+          "title": "AI vs Generative AI",
+          "endTime": 7037,
+          "children": [],
+          "timestamp": "01:54:32"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 7037,
+          "title": "What is a LLM Large Language Model",
+          "endTime": 7138,
+          "children": [],
+          "timestamp": "01:57:17"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 7138,
+          "title": "Transformer models",
+          "endTime": 7214,
+          "children": [],
+          "timestamp": "01:58:58"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 7214,
+          "title": "Tokenization",
+          "endTime": 7286,
+          "children": [],
+          "timestamp": "02:00:14"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 7286,
+          "title": "Embeddings",
+          "endTime": 7366,
+          "children": [],
+          "timestamp": "02:01:26"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 7366,
+          "title": "Positional encoding",
+          "endTime": 7467,
+          "children": [],
+          "timestamp": "02:02:46"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 7467,
+          "title": "Attention",
+          "endTime": 7681,
+          "children": [],
+          "timestamp": "02:04:27"
+        }
+      ],
+      "timestamp": "01:54:32"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 7681,
+      "title": "Capabilities of Azure OpenAI Service",
+      "endTime": 7681,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 7681,
+          "title": "Introduction to Azure OpenAI Service",
+          "endTime": 7829,
+          "children": [],
+          "timestamp": "02:08:01"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 7829,
+          "title": "Azure OpenAI Studio",
+          "endTime": 7904,
+          "children": [],
+          "timestamp": "02:10:29"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 7904,
+          "title": "Azure OpenAI service pricing",
+          "endTime": 7994,
+          "children": [],
+          "timestamp": "02:11:44"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 7994,
+          "title": "What are Copilots",
+          "endTime": 8143,
+          "children": [],
+          "timestamp": "02:13:14"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 8143,
+          "title": "Prompt engineering",
+          "endTime": 8331,
+          "children": [],
+          "timestamp": "02:15:43"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 8331,
+          "title": "Grounding",
+          "endTime": 8436,
+          "children": [],
+          "timestamp": "02:18:51"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 8436,
+          "title": "Copilot demo",
+          "endTime": 8644,
+          "children": [],
+          "timestamp": "02:20:36"
+        }
+      ],
+      "timestamp": "02:08:01"
+    },
+    {
+      "level": 1,
+      "isSection": true,
+      "startTime": 8644,
+      "title": "Follow Alongs",
+      "endTime": 8644,
+      "children": [
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 8644,
+          "title": "Setup",
+          "endTime": 9302,
+          "children": [],
+          "timestamp": "02:24:04"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 9302,
+          "title": "Computer Vision",
+          "endTime": 9524,
+          "children": [],
+          "timestamp": "02:35:02"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 9524,
+          "title": "Custom Vision Classification",
+          "endTime": 9922,
+          "children": [],
+          "timestamp": "02:38:44"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 9922,
+          "title": "Custom Vision Object Detection",
+          "endTime": 10278,
+          "children": [],
+          "timestamp": "02:45:22"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10278,
+          "title": "Face Service",
+          "endTime": 10470,
+          "children": [],
+          "timestamp": "02:51:18"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10470,
+          "title": "Form Recognizer",
+          "endTime": 10681,
+          "children": [],
+          "timestamp": "02:54:30"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10681,
+          "title": "OCR",
+          "endTime": 10974,
+          "children": [],
+          "timestamp": "02:58:01"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 10974,
+          "title": "Text Analysis",
+          "endTime": 11197,
+          "children": [],
+          "timestamp": "03:02:54"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 11197,
+          "title": "QnAMaker",
+          "endTime": 12311,
+          "children": [],
+          "timestamp": "03:06:37"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 12311,
+          "title": "LUIS",
+          "endTime": 12656,
+          "children": [],
+          "timestamp": "03:25:11"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 12656,
+          "title": "AutoML",
+          "endTime": 13693,
+          "children": [],
+          "timestamp": "03:30:56"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 13693,
+          "title": "Designer",
+          "endTime": 14311,
+          "children": [],
+          "timestamp": "03:48:13"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 14311,
+          "title": "MNIST",
+          "endTime": 15490,
+          "children": [],
+          "timestamp": "03:58:31"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 15490,
+          "title": "Data Labeling",
+          "endTime": 15758,
+          "children": [],
+          "timestamp": "04:18:10"
+        },
+        {
+          "level": 2,
+          "isSection": false,
+          "startTime": 15758,
+          "title": "Clean up",
+          "endTime": null,
+          "children": [],
+          "timestamp": "04:22:38"
+        }
+      ],
+      "timestamp": "02:24:04"
+    }
+  ],
+  "title": "Azure AI Fundamentals Certification 2024 (AI-900) - Full Course to PASS the Exam",
+  "description": "Prepare for the Azure AI Fundamentals Certification (AI-900) and pass! This course has been updated for 2024.\n\n✏️ Course developed by Andrew Brown of ExamPro. @ExamProChannel \n🔗 ExamPro Cloud Obsessed Certification Training: https://www.exampro.co\n\n⭐️ Contents ⭐️\n☁️ Introduction\n🎤 (00:00:00) Introduction to AI-900\n🎤 (00:08:18) Exam Guide Breakdown\n\n☁️ ML Introduction\n🎤 (00:12:51) Layers of Machine Learning\n🎤 (00:13:59) Key Elements of AI\n🎤 (00:14:57) DataSets\n🎤 (00:16:37) Labeling\n🎤 (00:17:43) Supervised and Unsupervised Reinforcement\n🎤 (00:19:09) Netural Networks and Deep Learning\n🎤 (00:21:25) GPU\n🎤 (00:22:21) CUDA\n🎤 (00:23:29) Simple ML Pipeline\n🎤 (00:25:39) Forecast vs Prediction\n🎤 (00:26:24) Metrics\n🎤 (00:27:58) Juypter Notebooks\n🎤 (00:29:13) Regression\n🎤 (00:30:50) Classification\n🎤 (00:31:44) Clustering\n🎤 (00:32:29) Confusion Matrix\n\n☁️ Common AI Workloads\n🎤 (00:34:06) Anomaly Detection AI\n🎤 (00:34:59) Computer Vision AI\n🎤 (00:37:05) Natural Language Processing AI\n🎤 (00:38:42) Conversational AI\n\n☁️ Responsible AI\n🎤 (00:40:16) Responsible AI\n🎤 (00:41:09) Fairness\n🎤 (00:42:08) Reliability and safety\n🎤 (00:43:00) Privacy and security\n🎤 (00:43:45) Inclusiveness\n🎤 (00:44:24) Transparency\n🎤 (00:45:00) Accountability\n🎤 (00:45:45) Guidelines for Human AI Interaction\n🎤 (00:46:04) Follow Along Guidelines for Human AI Interaction\n\n☁️ Congitive Services\n🎤 (00:57:33) Azure Cognitive Services\n🎤 (00:59:41) Congitive API Key and Endpoint\n🎤 (01:00:08) Knowledge Mining\n🎤 (01:04:42) Face Service\n🎤 (01:06:30) Speech and Translate Service\n🎤 (01:08:04) Text Analytics\n🎤 (01:11:02) OCR Computer Vision\n🎤 (01:12:22) Form Recognizer\n🎤 (01:14:48) Form Recognizer Custom Models\n🎤 (01:15:34) Form Recognizer Prebuilt Models\n🎤 (01:17:33) LUIS\n🎤 (01:19:58) QnA Maker\n🎤 (01:24:19) Azure Bot Service\n\n☁️ ML Studio\n🎤 (01:26:45) Azure Machine Learning Service\n🎤 (01:28:10) Studio Overview\n🎤 (01:29:39) Studio Compute\n🎤 (01:30:48) Studio Data Labeling\n🎤 (01:31:45) Data Stores\n🎤 (01:32:34) Datasets\n🎤 (01:33:44) Experiments\n🎤 (01:34:16) Pipelines\n🎤 (01:35:23) ML Designer\n🎤 (01:36:07) Model Registry\n🎤 (01:36:34) Endpoints\n🎤 (01:37:50) Notebooks\n\n☁️ AutoML\n🎤 (01:38:41) Introduction to AutoML\n🎤 (01:41:15) Data Guard Rails\n🎤 (01:42:01) Automatic Featurization\n🎤 (01:43:53) Model Selection\n🎤 (01:44:57) Explanation\n🎤 (01:45:51) Primary Metrics\n🎤 (01:47:43) Validation Type\n\n☁️ Custom Vision\n🎤 (01:48:14) Introduction to Custom Vision\n🎤 (01:48:58) Project Types and Domains\n🎤 (01:51:54) Custom Vision Features\n\n☁️ Features of generative AI solutions\n🎤 (01:54:32) AI vs Generative AI\n🎤 (01:57:17) What is a LLM Large Language Model\n🎤 (01:58:58) Transformer models\n🎤 (02:00:14) Tokenization\n🎤 (02:01:26) Embeddings\n🎤 (02:02:46) Positional encoding\n🎤 (02:04:27) Attention\n\n☁️ Capabilities of Azure OpenAI Service\n🎤 (02:08:01) Introduction to Azure OpenAI Service\n🎤 (02:10:29) Azure OpenAI Studio\n🎤 (02:11:44) Azure OpenAI service pricing\n🎤 (02:13:14) What are Copilots\n🎤 (02:15:43) Prompt engineering\n🎤 (02:18:51) Grounding\n🎤 (02:20:36) Copilot demo\n\n☁️ Follow Alongs\n🎤 (02:24:04) Setup\n🎤 (02:35:02) Computer Vision\n🎤 (02:38:44) Custom Vision Classification\n🎤 (02:45:22) Custom Vision Object Detection\n🎤 (02:51:18) Face Service\n🎤 (02:54:30) Form Recognizer\n🎤 (02:58:01) OCR\n🎤 (03:02:54) Text Analysis\n🎤 (03:06:37) QnAMaker\n🎤 (03:25:11) LUIS\n🎤 (03:30:56) AutoML\n🎤 (03:48:13) Designer\n🎤 (03:58:31) MNIST\n🎤 (04:18:10) Data Labeling\n🎤 (04:22:38) Clean up \n\n❤️ Support for this channel comes from our friends at Scrimba – the coding platform that's reinvented interactive learning: https://scrimba.com/freecodecamp"
+}

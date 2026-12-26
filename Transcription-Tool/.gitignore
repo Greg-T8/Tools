@@ -1,0 +1,43 @@
+# -------------------------------------------------------------------------
+# File: .gitignore
+# Description: Git ignore rules for Transcription-Tool repository
+# Author: Greg Tate
+# -------------------------------------------------------------------------
+
+# Audio files (source and intermediate)
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.ogg
+*.wma
+
+# Video files
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
+
+# Chunk folders (intermediate processing)
+chunks/
+
+# VS Code
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.env
+venv/
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
+
+# Logs
+*.log

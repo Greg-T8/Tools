@@ -1,0 +1,110 @@
+{
+  "url": "https://www.youtube.com/watch?v=-yciYjpcG10",
+  "uploadDate": "20260109",
+  "channel": "John Savill's Technical Training",
+  "duration": 541,
+  "chaptersSource": "description",
+  "chapters": [
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 0,
+      "title": "Introduction",
+      "endTime": 18,
+      "children": [],
+      "timestamp": "00:00"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 18,
+      "title": "New videos",
+      "endTime": 50,
+      "children": [],
+      "timestamp": "00:18"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 50,
+      "title": "Little lesson on prompting",
+      "endTime": 94,
+      "children": [],
+      "timestamp": "00:50"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 94,
+      "title": "AKS cloud-native pricing calculator",
+      "endTime": 174,
+      "children": [],
+      "timestamp": "01:34"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 174,
+      "title": "Premium SSDv2 in new regions",
+      "endTime": 215,
+      "children": [],
+      "timestamp": "02:54"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 215,
+      "title": "Service Bus Premium geo-replication",
+      "endTime": 294,
+      "children": [],
+      "timestamp": "03:35"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 294,
+      "title": "Osmos acquisition",
+      "endTime": 373,
+      "children": [],
+      "timestamp": "04:54"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 373,
+      "title": "Custom resource provider deprecation",
+      "endTime": 429,
+      "children": [],
+      "timestamp": "06:13"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 429,
+      "title": "Dragon HD Omni new TTS",
+      "endTime": 464,
+      "children": [],
+      "timestamp": "07:09"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 464,
+      "title": "gpt-4o version retirements",
+      "endTime": 519,
+      "children": [],
+      "timestamp": "07:44"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 519,
+      "title": "Close",
+      "endTime": null,
+      "children": [],
+      "timestamp": "08:39"
+    }
+  ],
+  "title": "Azure Update - 9th January 2026",
+  "description": "This week's pretty quick update but Happy New Year!\n\n🔎 Looking for content on a particular topic? Search the channel. If I have something it will be there!\n🤔  Due to the channel growth and number of people wanting help I no longer can answer or even read questions and they will just stay in the moderation queue never to be seen so please post questions to other sites like Reddit, Microsoft Community Hub etc.\n\n▬▬▬▬▬▬  C H A P T E R S ⏰  ▬▬▬▬▬▬\n00:00 - Introduction\n00:18 - New videos\n00:50 - Little lesson on prompting\n01:34 - AKS cloud-native pricing calculator\n02:54 - Premium SSDv2 in new regions\n03:35 - Service Bus Premium geo-replication\n04:54 - Osmos acquisition\n06:13 - Custom resource provider deprecation\n07:09 - Dragon HD Omni new TTS\n07:44 - gpt-4o version retirements\n08:39 - Close\n\n▬▬▬▬▬▬  Want to learn more? 🚀  ▬▬▬▬▬▬ \n📖 Recommended Learning Path for Azure\n🔗 https://learn.onboardtoazure.com\n🥇 Certification Content Repository\n🔗 https://github.com/johnthebrit/CertificationMaterials\n📅 Weekly Azure Update\n🔗  https://youtube.com/playlist?list=PLlVtbbG169nEv7jSfOVmQGRp9wAoAM0Ks\n☁ Azure Master Class\n🔗  https://youtube.com/playlist?list=PLlVtbbG169nGccbp8VSpAozu3w9xSQJoY\n⚙ DevOps Master Class\n🔗  https://youtube.com/playlist?list=PLlVtbbG169nFr8RzQ4GIxUEznpNR53ERq\n💻 PowerShell Master Class\n🔗 https://youtube.com/playlist?list=PLlVtbbG169nFq_hR7FcMYg32xsSAObuq8\n🎓 Certification Cram Videos\n🔗  https://youtube.com/playlist?list=PLlVtbbG169nHz2qfLvPsAz9CnnXofhmcA\n🧠 Mentoring Content\n🔗 https://youtube.com/playlist?list=PLlVtbbG169nGHxNkSWB0PjzZHwZ0BkXZZ\n❔ Questions? Maybe I answered it in my FAQ\n🔗 https://savilltech.com/faq\n👕 Cure Childhood Cancer Charity T-Shirt Channel Store\n🔗 https://johns-t-shirts-store.creator-spring.com/\n\n👂 Enable the subtitles and from there you can translate to your native language via the auto-translate feature in settings! https://youtu.be/v5b53-PgEmI for a demo of using this feature.\n\nSUBSCRIBE  ✅  https://www.youtube.com/channel/UCpIn7ox7j7bH_OFj7tYouOQ?sub_confirmation=1\n\n#microsoft #azure #johnsavillstechnicaltraining #onboardtoazure #cloud"
+}

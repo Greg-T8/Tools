@@ -1,0 +1,443 @@
+{
+  "url": "https://www.youtube.com/watch?v=YnFkgLxqrKQ",
+  "uploadDate": "20250203",
+  "channel": "John Savill's Technical Training",
+  "duration": 9518,
+  "chaptersSource": "description",
+  "chapters": [
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 0,
+      "title": "Introduction",
+      "endTime": 35,
+      "children": [],
+      "timestamp": "00:00"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 35,
+      "title": "Types of storage",
+      "endTime": 374,
+      "children": [],
+      "timestamp": "00:35"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 374,
+      "title": "Azure Storage 101",
+      "endTime": 737,
+      "children": [],
+      "timestamp": "06:14"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 737,
+      "title": "Storage account basics",
+      "endTime": 989,
+      "children": [],
+      "timestamp": "12:17"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 989,
+      "title": "Storage durability",
+      "endTime": 1062,
+      "children": [],
+      "timestamp": "16:29"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 1062,
+      "title": "Resiliency options",
+      "endTime": 1392,
+      "children": [],
+      "timestamp": "17:42"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 1392,
+      "title": "Storage account failover",
+      "endTime": 1516,
+      "children": [],
+      "timestamp": "23:12"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 1516,
+      "title": "APIs and other features",
+      "endTime": 1775,
+      "children": [],
+      "timestamp": "25:16"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 1775,
+      "title": "Object level replication",
+      "endTime": 2114,
+      "children": [],
+      "timestamp": "29:35"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 2114,
+      "title": "Storage account services",
+      "endTime": 2139,
+      "children": [],
+      "timestamp": "35:14"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 2139,
+      "title": "Blob offerings",
+      "endTime": 2708,
+      "children": [],
+      "timestamp": "35:39"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 2708,
+      "title": "Files",
+      "endTime": 2878,
+      "children": [],
+      "timestamp": "45:08"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 2878,
+      "title": "Table",
+      "endTime": 2904,
+      "children": [],
+      "timestamp": "47:58"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 2904,
+      "title": "Queue",
+      "endTime": 3086,
+      "children": [],
+      "timestamp": "48:24"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 3086,
+      "title": "Money",
+      "endTime": 3258,
+      "children": [],
+      "timestamp": "51:26"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 3258,
+      "title": "Tiering",
+      "endTime": 3718,
+      "children": [],
+      "timestamp": "54:18"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 3718,
+      "title": "Provisioned based billing services",
+      "endTime": 3872,
+      "children": [],
+      "timestamp": "1:01:58"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 3872,
+      "title": "Provisioned v2 standard",
+      "endTime": 4056,
+      "children": [],
+      "timestamp": "1:04:32"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 4056,
+      "title": "Data Lake features",
+      "endTime": 4546,
+      "children": [],
+      "timestamp": "1:07:36"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 4546,
+      "title": "Hosting a website",
+      "endTime": 4726,
+      "children": [],
+      "timestamp": "1:15:46"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 4726,
+      "title": "Access control options",
+      "endTime": 4741,
+      "children": [],
+      "timestamp": "1:18:46"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 4741,
+      "title": "Account keys",
+      "endTime": 4937,
+      "children": [],
+      "timestamp": "1:19:01"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 4937,
+      "title": "Blob anonymous access",
+      "endTime": 5004,
+      "children": [],
+      "timestamp": "1:22:17"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 5004,
+      "title": "Entra ID integrated data plane RBAC",
+      "endTime": 5193,
+      "children": [],
+      "timestamp": "1:23:24"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 5193,
+      "title": "Shared Access Signatures",
+      "endTime": 5534,
+      "children": [],
+      "timestamp": "1:26:33"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 5534,
+      "title": "Don't worry about key over TLS",
+      "endTime": 5641,
+      "children": [],
+      "timestamp": "1:32:14"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 5641,
+      "title": "Encryption",
+      "endTime": 5796,
+      "children": [],
+      "timestamp": "1:34:01"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 5796,
+      "title": "Encryption scopes",
+      "endTime": 5956,
+      "children": [],
+      "timestamp": "1:36:36"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 5956,
+      "title": "Network protection",
+      "endTime": 6288,
+      "children": [],
+      "timestamp": "1:39:16"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 6288,
+      "title": "Lifecycle management",
+      "endTime": 6525,
+      "children": [],
+      "timestamp": "1:44:48"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 6525,
+      "title": "Azure Storage Actions",
+      "endTime": 6739,
+      "children": [],
+      "timestamp": "1:48:45"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 6739,
+      "title": "Native protection constructs",
+      "endTime": 6773,
+      "children": [],
+      "timestamp": "1:52:19"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 6773,
+      "title": "Blob versioning",
+      "endTime": 6905,
+      "children": [],
+      "timestamp": "1:52:53"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 6905,
+      "title": "Change feed",
+      "endTime": 6957,
+      "children": [],
+      "timestamp": "1:55:05"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 6957,
+      "title": "Soft delete",
+      "endTime": 7002,
+      "children": [],
+      "timestamp": "1:55:57"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 7002,
+      "title": "Point-in-time restore",
+      "endTime": 7068,
+      "children": [],
+      "timestamp": "1:56:42"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 7068,
+      "title": "Azure File Sync",
+      "endTime": 7333,
+      "children": [],
+      "timestamp": "1:57:48"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 7333,
+      "title": "Azure Elastic SAN",
+      "endTime": 7600,
+      "children": [],
+      "timestamp": "2:02:13"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 7600,
+      "title": "Azure NetApp Files",
+      "endTime": 7927,
+      "children": [],
+      "timestamp": "2:06:40"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 7927,
+      "title": "Managed Disks",
+      "endTime": 8497,
+      "children": [],
+      "timestamp": "2:12:07"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 8497,
+      "title": "VM Storage",
+      "endTime": 8875,
+      "children": [],
+      "timestamp": "2:21:37"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 8875,
+      "title": "Handling big volumes",
+      "endTime": 8935,
+      "children": [],
+      "timestamp": "2:27:55"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 8935,
+      "title": "Storage tools",
+      "endTime": 9075,
+      "children": [],
+      "timestamp": "2:28:55"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 9075,
+      "title": "AzCopy",
+      "endTime": 9158,
+      "children": [],
+      "timestamp": "2:31:15"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 9158,
+      "title": "Azure Storage Mover",
+      "endTime": 9243,
+      "children": [],
+      "timestamp": "2:32:38"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 9243,
+      "title": "Import and Export",
+      "endTime": 9359,
+      "children": [],
+      "timestamp": "2:34:03"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 9359,
+      "title": "Data Governance",
+      "endTime": 9493,
+      "children": [],
+      "timestamp": "2:35:59"
+    },
+    {
+      "level": 1,
+      "isSection": false,
+      "startTime": 9493,
+      "title": "Close",
+      "endTime": null,
+      "children": [],
+      "timestamp": "2:38:13"
+    }
+  ],
+  "title": "Azure Master Class v3 - Part 5 - Storage",
+  "description": "Part 5 of the v3 Master Class.\n\n🔎 Looking for content on a particular topic? Search the channel. If I have something it will be there!\n\n▬▬▬▬▬▬  C H A P T E R S ⏰  ▬▬▬▬▬▬\n00:00 - Introduction\n00:35 - Types of storage\n06:14 - Azure Storage 101\n12:17 - Storage account basics\n16:29 - Storage durability\n17:42 - Resiliency options\n23:12 - Storage account failover\n25:16 - APIs and other features\n29:35 - Object level replication\n35:14 - Storage account services\n35:39 - Blob offerings\n45:08 - Files\n47:58 - Table\n48:24 - Queue\n51:26 - Money\n54:18 - Tiering\n1:01:58 - Provisioned based billing services\n1:04:32 - Provisioned v2 standard \n1:07:36 - Data Lake features\n1:15:46 - Hosting a website\n1:18:46 - Access control options\n1:19:01 - Account keys\n1:22:17 - Blob anonymous access\n1:23:24 - Entra ID integrated data plane RBAC\n1:26:33 - Shared Access Signatures\n1:32:14 - Don't worry about key over TLS\n1:34:01 - Encryption\n1:36:36 - Encryption scopes\n1:39:16 - Network protection\n1:44:48 - Lifecycle management\n1:48:45 - Azure Storage Actions\n1:52:19 - Native protection constructs\n1:52:53 - Blob versioning\n1:55:05 - Change feed\n1:55:57 - Soft delete\n1:56:42 - Point-in-time restore\n1:57:48 - Azure File Sync\n2:02:13 - Azure Elastic SAN\n2:06:40 - Azure NetApp Files\n2:12:07 - Managed Disks\n2:21:37 - VM Storage\n2:27:55 - Handling big volumes\n2:28:55 - Storage tools\n2:31:15 - AzCopy\n2:32:38 - Azure Storage Mover\n2:34:03 - Import and Export\n2:35:59 - Data Governance\n2:38:13 - Close\n\n▬▬▬▬▬▬  K E Y   L I N K S 🔗 ▬▬▬▬▬▬\n► Playlist for the Master Class:\n🔗 https://www.youtube.com/playlist?list=PLlVtbbG169nGccbp8VSpAozu3w9xSQJoY\n► GitHub Repo\n🔗 https://github.com/johnthebrit/AzureMasterClass\n\n▬▬▬▬▬▬  Want to learn more? 🚀  ▬▬▬▬▬▬ \n📖 Recommended Learning Path for Azure\n🔗 https://learn.onboardtoazure.com\n🥇 Certification Content Repository\n🔗 https://github.com/johnthebrit/CertificationMaterials\n📅 Weekly Azure Update\n🔗  https://youtube.com/playlist?list=PLlVtbbG169nEv7jSfOVmQGRp9wAoAM0Ks\n☁ Azure Master Class\n🔗  https://youtube.com/playlist?list=PLlVtbbG169nGccbp8VSpAozu3w9xSQJoY\n⚙ DevOps Master Class\n🔗  https://youtube.com/playlist?list=PLlVtbbG169nFr8RzQ4GIxUEznpNR53ERq\n💻 PowerShell Master Class\n🔗 https://youtube.com/playlist?list=PLlVtbbG169nFq_hR7FcMYg32xsSAObuq8\n🎓 Certification Cram Videos\n🔗  https://youtube.com/playlist?list=PLlVtbbG169nHz2qfLvPsAz9CnnXofhmcA\n🧠 Mentoring Content\n🔗 https://youtube.com/playlist?list=PLlVtbbG169nGHxNkSWB0PjzZHwZ0BkXZZ\n❔ Question about my setup?\n🔗 https://youtube.com/playlist?list=PLlVtbbG169nHuSSHudxXDdn9Vz3T4-0mS\n👕 Cure Childhood Cancer Charity T-Shirt Channel Store\n🔗 https://johns-t-shirts-store.creator-spring.com/\n\nSUBSCRIBE  ✅  https://www.youtube.com/channel/UCpIn7ox7j7bH_OFj7tYouOQ?sub_confirmation=1\n\n#microsoft #azure #johnsavillstechnicaltraining #onboardtoazure #cloud"
+}
