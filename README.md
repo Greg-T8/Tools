@@ -4,6 +4,7 @@ Small utilities I wrote for my own work, mostly in PowerShell and Python. Each f
 
 | Tool | What it does | Built with |
 |---|---|---|
+| [AzureCostManagement](./AzureCostManagement/README.md) | Configures budget and anomaly alerts across Azure subscriptions | PowerShell, Bicep |
 | [VideoToNotes](./VideoToNotes/README.md) | Turns video transcripts and slide presentations into structured study notes | PowerShell, Python, Terraform, Azure Speech |
 | [Transcription-Tool](./Transcription-Tool/README.md) | Transcribes YouTube videos to SRT subtitle files | PowerShell, Azure Speech |
 | [DocumentWriter](./DocumentWriter/README.md) | Revises a Word document section by section with a chat completions model | PowerShell, Python, Terraform |
