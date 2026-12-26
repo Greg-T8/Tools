@@ -1,0 +1,55 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+.venv/
+venv/
+ENV/
+
+# IDE
+.idea/
+
+# Data and output folders
+staging/
+data/
+input/
+output/
+
+# Temporary files
+*.tmp
+*.log
+
+# Chunk output directories
+transcript_chunks_*/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Binary files
+*.wav
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.pdf
+
+# Other Files
+*.srt
+
+# Ignore Terraform state and sensitive files
+*.tfstate
+*.tfstate.*
+.terraform/
+terraform.tfvars
+*.auto.tfvars
+crash.log
+tfplan
+
+# Ignore Terraform lock files
+.terraform.lock.hcl
+
+# Ignore Terraform override files
+override.tf
